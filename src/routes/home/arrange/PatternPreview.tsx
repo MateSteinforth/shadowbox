@@ -14,7 +14,7 @@ function PatternPreview({ pattern, ticksPerBar }: { pattern: PatternDoc; ticksPe
   }, [pattern, ticksPerBar]);
 
   return (
-    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-6 w-full" aria-hidden="true">
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-5 w-full" aria-hidden="true">
       <path d={path} stroke="currentColor" strokeWidth={1.6} fill="none" />
     </svg>
   );

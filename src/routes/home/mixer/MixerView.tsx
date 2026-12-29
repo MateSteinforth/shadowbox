@@ -38,7 +38,7 @@ function MixerView() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {settings && (
           <TempoField

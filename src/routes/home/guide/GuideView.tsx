@@ -14,9 +14,12 @@ function filterSections(sections: ComboSection[], query: string) {
 
 function Sections({ sections }: { sections: ComboSection[] }) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+    <div className="gap-4 lg:columns-2 2xl:columns-3">
       {sections.map(({ title, path, combos }) => (
-        <section key={title} className="card border border-base-300 bg-base-100 p-3 md:p-4">
+        <section
+          key={title}
+          className="card mb-4 break-inside-avoid border border-base-300 bg-base-100 p-3 md:px-4"
+        >
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="font-semibold">{title}</h3>
             <a
@@ -31,7 +34,7 @@ function Sections({ sections }: { sections: ComboSection[] }) {
           </div>
           <dl className="divide-y divide-base-300 text-sm">
             {combos.map(({ keys, action }) => (
-              <div key={`${keys}${action}`} className="grid grid-cols-[2fr_3fr] gap-3 py-1.5">
+              <div key={`${keys}${action}`} className="grid grid-cols-[2fr_3fr] gap-3 py-1">
                 <dt className="font-medium">{keys}</dt>
                 <dd>{action}</dd>
               </div>
@@ -65,7 +68,7 @@ function GuideView() {
           Official EP-133 manual
         </a>
       </div>
-      <div className="flex max-w-3xl flex-col gap-2">
+      <div className="grid gap-x-8 gap-y-2 text-sm lg:grid-cols-2">
         <p>
           The EP-133 hides most of its functions behind button combos. Two rules explain almost all
           of them: hold SHIFT and press a button for its second function, or hold a button and use

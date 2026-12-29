@@ -148,20 +148,66 @@ function ArrangeView() {
       <SongStrip
         song={song}
         scenes={songScenes}
+        summary={`${song.length} ${song.length === 1 ? 'part' : 'parts'}, ${formatDuration((songTicks / 96) * (60 / bpm))} at ${bpm} BPM. Turn on song mode on the device to play it.`}
         disabled={!canEdit}
         onChange={(next) => updateScenes((data) => setSong(data, next))}
       />
-      <p className="-mt-2 px-1 text-sm opacity-70">
-        {song.length} {song.length === 1 ? 'part' : 'parts'} ·{' '}
-        {formatDuration((songTicks / 96) * (60 / bpm))} at {bpm} BPM. Turn on song mode on the
-        device to play it in this order.
-      </p>
 
       <section className="card border border-base-300 bg-base-100 p-3 md:p-4">
-        <div className="mb-3 flex min-h-8 flex-wrap items-center gap-2">
-          <h2 className="mr-auto font-semibold">Scenes</h2>
+        <div className="mb-2 flex min-h-8 flex-wrap items-center gap-2">
+          <h2 className="font-semibold">Scenes</h2>
+          <span className="text-sm opacity-70">
+            Scene {activeScene.number}, group {group.toUpperCase()}
+          </span>
+          <select
+            className="select select-sm w-32"
+            aria-label="Pattern"
+            value={String(activeIndex)}
+            disabled={!canEdit}
+            onChange={(event) => {
+              const index = Number(event.currentTarget.value);
+              updateScenes((data) => setScenePattern(data, activeScene.number, group, index));
+            }}
+          >
+            {[...new Set([activeIndex, ...getPatternIndexes(doc, group)])]
+              .sort((a, b) => a - b)
+              .map((index) => (
+                <option key={index} value={String(index)}>
+                  Pattern {group.toUpperCase()}
+                  {index}
+                </option>
+              ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={() => openPattern({ group, index: activeIndex, scene: activeScene.number })}
+          >
+            <Icon name="edit" className="size-4" />
+            {canEdit ? 'Edit notes' : 'View notes'}
+          </button>
           {canEdit && (
-            <div className="flex gap-1">
+            <>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={freeIndex === null || !hasPatterns}
+                onClick={() => addPattern(false)}
+              >
+                New pattern
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={freeIndex === null || !activePattern}
+                onClick={() => addPattern(true)}
+              >
+                Copy pattern
+              </button>
+            </>
+          )}
+          {canEdit && (
+            <div className="ml-auto flex gap-1">
               <button
                 type="button"
                 className="btn btn-sm"
@@ -220,7 +266,7 @@ function ArrangeView() {
                     aria-pressed={isActive}
                     aria-label={`Scene ${scene.number}, group ${name}, pattern ${index}`}
                     className={clsx(
-                      'relative flex h-16 cursor-pointer flex-col justify-between overflow-hidden rounded-field border bg-base-200 p-2 pl-3 text-left',
+                      'relative flex h-14 cursor-pointer flex-col justify-between overflow-hidden rounded-field border bg-base-200 px-2 py-1.5 pl-3 text-left',
                       isActive ? 'border-primary ring-1 ring-primary' : 'border-base-300',
                     )}
                     onClick={() => setCell({ scene: scene.number, group: id })}
@@ -251,59 +297,6 @@ function ArrangeView() {
               }),
             ])}
           </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-base-300 pt-3">
-          <span className="text-sm">
-            Scene {activeScene.number}, group {group.toUpperCase()}:
-          </span>
-          <select
-            className="select select-sm w-36"
-            aria-label="Pattern"
-            value={String(activeIndex)}
-            disabled={!canEdit}
-            onChange={(event) => {
-              const index = Number(event.currentTarget.value);
-              updateScenes((data) => setScenePattern(data, activeScene.number, group, index));
-            }}
-          >
-            {[...new Set([activeIndex, ...getPatternIndexes(doc, group)])]
-              .sort((a, b) => a - b)
-              .map((index) => (
-                <option key={index} value={String(index)}>
-                  Pattern {group.toUpperCase()}
-                  {index}
-                </option>
-              ))}
-          </select>
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
-            onClick={() => openPattern({ group, index: activeIndex, scene: activeScene.number })}
-          >
-            <Icon name="edit" className="size-4" />
-            {canEdit ? 'Edit notes' : 'View notes'}
-          </button>
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={freeIndex === null || !hasPatterns}
-                onClick={() => addPattern(false)}
-              >
-                New empty pattern
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={freeIndex === null || !activePattern}
-                onClick={() => addPattern(true)}
-              >
-                Copy to new pattern
-              </button>
-            </>
-          )}
         </div>
       </section>
     </div>

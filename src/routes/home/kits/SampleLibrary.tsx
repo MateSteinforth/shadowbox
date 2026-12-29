@@ -1,11 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import clsx from 'clsx';
 import { useAtom } from 'jotai';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
+import { useDrop } from 'react-dnd';
+import { NativeTypes } from 'react-dnd-html5-backend';
 import { savingStatusAtom } from '~/atoms/editor';
 import Icon from '~/components/Icon';
+import useOpenFile from '~/hooks/useOpenFile';
 import useSamplePlayer from '~/hooks/useSamplePlayer';
 import useSoundLibrary, { SAMPLE_USAGE_KEY } from '~/hooks/useSoundLibrary';
-import { encodePcm } from '~/lib/editor/kit';
+import { encodePcm, isAudioFile } from '~/lib/editor/kit';
 import { formatBytes, getSoundIdFromNode, loadWaveform } from '~/lib/editor/samples';
 import { deleteSamples, findSampleUsage } from '~/lib/editor/soundWriter';
 import { TEFileNode } from '~/lib/midi/types';
@@ -15,6 +19,7 @@ import { showToast } from '~/lib/toast';
 import { Sound } from '~/types/types';
 import ReplaceWarning from './ReplaceWarning';
 import SampleRow from './SampleRow';
+import UploadDialog from './UploadDialog';
 
 function SampleLibrary({
   padName,
@@ -32,6 +37,9 @@ function SampleLibrary({
   const [savingStatus, setSavingStatus] = useAtom(savingStatusAtom);
   const { nodes, library, loadedCount, usedBytes, error, isAvailable, canWrite, applyChanges } =
     useSoundLibrary({ shouldLoadNames: !savingStatus });
+  const [uploadFiles, setUploadFiles] = useState<File[] | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const openFile = useOpenFile();
   const { isPlaying, play, stop } = useSamplePlayer();
   const queryClient = useQueryClient();
   const usage = useQuery({
@@ -44,6 +52,30 @@ function SampleLibrary({
     refetchOnWindowFocus: false,
     retry: false,
   });
+
+  const chooseFiles = (files: File[]) => {
+    const audioFiles = files.filter(isAudioFile);
+    if (audioFiles.length > 0) {
+      const byName = new Intl.Collator(undefined, { numeric: true }).compare;
+      setUploadFiles(audioFiles.toSorted((a, b) => byName(a.name, b.name)));
+    } else if (files[0]) {
+      openFile(files[0]);
+    }
+  };
+
+  const canUpload = canWrite && !!nodes && !savingStatus;
+  const [{ isOver }, dropRef] = useDrop(
+    () => ({
+      accept: NativeTypes.FILE,
+      canDrop: () => canUpload && !uploadFiles,
+      drop: (item: { files?: File[] }) => {
+        chooseFiles(item.files ?? []);
+        return { isHandled: true };
+      },
+      collect: (monitor) => ({ isOver: monitor.isOver() && monitor.canDrop() }),
+    }),
+    [canUpload, uploadFiles, openFile],
+  );
 
   if (!isAvailable) {
     return (
@@ -142,11 +174,17 @@ function SampleLibrary({
   };
 
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div
+      ref={dropRef as any}
+      className={clsx(
+        'flex w-full flex-col gap-2 rounded-box',
+        isOver && 'outline-2 outline-offset-4 outline-primary',
+      )}
+    >
+      <div className="z-2 flex flex-wrap items-center gap-x-3 gap-y-2 bg-base-200 lg:sticky lg:top-0 lg:py-1">
         <input
           type="search"
-          className="input input-sm min-w-0 flex-1"
+          className="input input-sm min-w-0 flex-1 max-sm:basis-full"
           placeholder="Name or number"
           aria-label="Search samples"
           value={search}
@@ -164,6 +202,30 @@ function SampleLibrary({
         {canWrite && (
           <button
             type="button"
+            className="btn btn-sm btn-primary"
+            disabled={!canUpload}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Icon name="export" className="size-4" />
+            Upload files
+          </button>
+        )}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"
+          multiple
+          className="hidden"
+          data-testid="upload-files"
+          onChange={(event) => {
+            const files = [...(event.currentTarget.files ?? [])];
+            event.currentTarget.value = '';
+            chooseFiles(files);
+          }}
+        />
+        {canWrite && (
+          <button
+            type="button"
             className="btn btn-sm btn-error"
             disabled={selectedSlots.length === 0 || !!savingStatus}
             onClick={() => setIsWarningOpen(true)}
@@ -175,6 +237,7 @@ function SampleLibrary({
       </div>
       <p className="text-sm opacity-70">
         {nodes.length} samples · {formatBytes(usedBytes)} used
+        {canWrite && ' · drop files here to upload them'}
         {loadedCount < nodes.length && ` · reading names: ${loadedCount} of ${nodes.length}`}
         {isUnusedOnly && usage.isFetching && ' · checking which projects use them...'}
       </p>
@@ -220,6 +283,16 @@ function SampleLibrary({
       </ul>
       {visible.length === 0 && (
         <p className="py-6 text-center text-sm opacity-70">No samples found.</p>
+      )}
+
+      {uploadFiles && (
+        <UploadDialog
+          files={uploadFiles}
+          nodes={nodes}
+          library={library}
+          usedBytes={usedBytes}
+          onClose={() => setUploadFiles(null)}
+        />
       )}
 
       {isWarningOpen && (

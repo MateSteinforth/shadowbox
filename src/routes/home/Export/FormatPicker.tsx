@@ -5,12 +5,12 @@ import { ExportFormatId } from '~/types/types';
 import { ExportFormValues } from './exportFormSchema';
 
 const DESCRIPTIONS: Record<ExportFormatId, string> = {
-  ableton: 'Full project with samplers and real audio',
-  wav: 'Real audio of each group, for any DAW',
-  dawproject: 'Bitwig, Studio One, Cubase',
+  ableton: 'Project with real audio',
+  wav: 'Real audio for any DAW',
+  dawproject: 'Bitwig, Studio One...',
   midi: 'Opens in any DAW',
   reaper: 'Project with samples',
-  xm: 'Tracker module',
+  xm: 'Tracker module (.xm)',
 };
 
 function FormatPicker({ disabled }: { disabled: boolean }) {
@@ -26,7 +26,7 @@ function FormatPicker({ disabled }: { disabled: boolean }) {
           aria-pressed={value === format}
           disabled={disabled}
           className={clsx(
-            'flex cursor-pointer flex-col gap-1 rounded-box border p-3 text-left',
+            'flex cursor-pointer flex-col rounded-box border px-3 py-2 text-left',
             value === format
               ? 'border-primary bg-primary/10 ring-1 ring-primary'
               : 'border-base-300 bg-base-100 hover:border-primary',

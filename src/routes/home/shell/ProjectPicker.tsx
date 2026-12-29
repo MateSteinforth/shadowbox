@@ -30,15 +30,15 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
 
   if (projects.length > 0) {
     return (
-      <div className="flex flex-col gap-4">
-        <h2 className="text-center text-lg font-semibold">Choose a project</h2>
+      <div className="flex flex-col gap-3">
+        <h2 className="text-center font-semibold">Choose a project</h2>
         <div className="grid grid-cols-3 gap-2">
           {projects.map((project) => (
             <button
               type="button"
               key={project.value}
               className={clsx(
-                'btn h-16 min-w-0 px-2',
+                'btn h-12 min-w-0 px-2',
                 project.value === projectId && 'border-primary! text-primary',
               )}
               onClick={() => {

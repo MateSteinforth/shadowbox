@@ -8,7 +8,7 @@ function AboutView() {
   const openFeedback = useSetAtom(feedbackDialogAtom);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <h1 className="text-xl font-semibold">Shadowbox</h1>
       <p>
         Edit and export projects of the EP-133 in your browser. Based on{' '}

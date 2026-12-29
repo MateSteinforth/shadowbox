@@ -17,6 +17,7 @@ import IntroPage from './IntroPage';
 export type ViewSection = {
   path: string;
   label: string;
+  description?: string;
   needsProject: boolean;
   isEditor: boolean;
   component: FunctionComponent;
@@ -56,6 +57,7 @@ export const VIEWS: AppView[] = [
       {
         path: PATHS.PADS,
         label: 'Edit',
+        description: 'Trim the sample of a pad and change how it plays.',
         needsProject: true,
         isEditor: false,
         component: PadsView,
@@ -63,6 +65,7 @@ export const VIEWS: AppView[] = [
       {
         path: PATHS.PLAY,
         label: 'Play',
+        description: 'Play the pads of your connected device live.',
         needsProject: false,
         isEditor: false,
         component: PlayView,
@@ -70,6 +73,7 @@ export const VIEWS: AppView[] = [
       {
         path: PATHS.KITS,
         label: 'Kits',
+        description: 'Fill 12 pads with your own files, slice loops and send them together.',
         needsProject: false,
         isEditor: false,
         component: KitBuilder,
@@ -77,6 +81,7 @@ export const VIEWS: AppView[] = [
       {
         path: PATHS.SAMPLES,
         label: 'Samples',
+        description: 'All samples stored on the device. Upload more or put them on pads.',
         needsProject: false,
         isEditor: false,
         component: SamplesView,

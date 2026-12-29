@@ -30,7 +30,7 @@ function SidechainSection({
 
   return (
     <section
-      className="flex flex-wrap items-start gap-x-10 gap-y-5 rounded-field border border-base-300 bg-base-100 p-4"
+      className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-field border border-base-300 bg-base-100 p-3 md:px-4"
       aria-label="Sidechain"
     >
       <div className="max-w-60">
@@ -55,7 +55,7 @@ function SidechainSection({
       <div className="flex flex-col gap-2 text-sm">
         <h3 className="opacity-70">Trigger pads</h3>
         <GroupTabs value={group} onChange={setGroup} />
-        <div className="grid w-40 grid-cols-3 gap-1">
+        <div className="grid w-66 grid-cols-6 gap-1">
           {Array.from({ length: PAD_COUNT }, (_, pad) => {
             const isSource = (sidechain.routes[group].sources & (1 << pad)) !== 0;
             return (
@@ -64,7 +64,7 @@ function SidechainSection({
                 key={pad}
                 aria-label={`Trigger ${group.toUpperCase()} ${PAD_DISPLAY_FROM_INDEX[pad]}`}
                 aria-pressed={isSource}
-                className={clsx('btn btn-sm', isSource && 'btn-primary')}
+                className={clsx('btn btn-sm px-0', isSource && 'btn-primary')}
                 disabled={disabled}
                 onClick={() => onChange((current) => toggleSidechainSource(current, group, pad))}
               >

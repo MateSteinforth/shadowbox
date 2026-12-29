@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import useDragValue from '~/hooks/useDragValue';
 
-const TRAVEL = 176;
+const TRAVEL = 136;
 const MARKS = [0, 25, 50, 75, 100];
 
 function VerticalFader({
@@ -33,7 +33,7 @@ function VerticalFader({
   const text = isDefault && !isDragging ? 'Default' : `${shown}%`;
 
   return (
-    <div className="flex flex-col items-center gap-3 text-xs">
+    <div className="flex flex-col items-center gap-2 text-xs">
       <div
         role="slider"
         tabIndex={disabled ? -1 : 0}

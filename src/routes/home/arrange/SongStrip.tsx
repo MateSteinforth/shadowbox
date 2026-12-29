@@ -29,11 +29,13 @@ function moveItem(song: number[], from: number, to: number) {
 function SongStrip({
   song,
   scenes,
+  summary,
   disabled,
   onChange,
 }: {
   song: number[];
   scenes: SongScene[];
+  summary: string;
   disabled: boolean;
   onChange: (song: number[]) => void;
 }) {
@@ -99,8 +101,9 @@ function SongStrip({
 
   return (
     <section className="card border border-base-300 bg-base-100 p-3 md:p-4">
-      <div className="mb-3 flex min-h-8 flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-semibold">Song</h2>
+      <div className="mb-2 flex min-h-8 flex-wrap items-center gap-2">
+        <h2 className="font-semibold">Song</h2>
+        <p className="mr-auto text-sm opacity-70">{summary}</p>
         {current !== null && !disabled && (
           <div className="join">
             <button
@@ -192,7 +195,7 @@ function SongStrip({
       </ol>
 
       {!disabled && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
           <span className="mr-1 opacity-70">
             {current === null ? 'Add to the end:' : 'Insert after selection:'}
           </span>

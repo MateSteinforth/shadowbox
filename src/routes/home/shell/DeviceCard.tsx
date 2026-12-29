@@ -47,7 +47,7 @@ function DeviceCard() {
         <h2 className="font-semibold">{product || 'Device'} connected</h2>
         {version && <span className="ml-auto text-sm opacity-70">OS {version}</span>}
       </div>
-      <dl className="grid grid-cols-3 gap-x-3 gap-y-4">
+      <dl className="grid grid-cols-3 gap-x-3 gap-y-3">
         {stats.map(({ label, value, isLoading: isPending }) => (
           <div key={label} className="flex min-w-0 flex-col-reverse">
             <dt className="text-sm opacity-70">{label}</dt>

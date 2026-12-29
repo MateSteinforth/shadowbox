@@ -6,12 +6,12 @@ import { Link } from 'wouter-preact';
 import { exportBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import Icon from '~/components/Icon';
+import Logo from '~/components/Logo';
 import Select from '~/components/ui/Select';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useEditor from '~/hooks/useEditor';
 import useProject from '~/hooks/useProject';
 import useProjectsList from '~/hooks/useProjectsList';
-import { BASE_URL } from '~/lib/constants';
 import { PATHS } from '~/lib/paths';
 
 const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
@@ -67,13 +67,13 @@ function TopBar() {
   };
 
   return (
-    <header className="flex items-center gap-1 border-b border-base-300 bg-base-100 px-2 py-2 sm:gap-2 sm:px-4">
+    <header className="flex items-center gap-1 border-b border-base-300 bg-base-100 px-2 py-1 sm:gap-2 sm:px-4">
       <Link
         href={PATHS.INTRO}
-        className="btn btn-ghost btn-sm px-1 sm:mr-2 sm:px-2"
+        className="btn btn-ghost h-10 px-1 sm:mr-2 sm:px-2"
         aria-label="Shadowbox start page"
       >
-        <img src={`${BASE_URL}favicon.svg`} alt="" className="size-6" />
+        <Logo className="size-9" />
         <span className="font-semibold max-lg:hidden">Shadowbox</span>
       </Link>
       <Select

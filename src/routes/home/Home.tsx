@@ -69,7 +69,7 @@ function Home() {
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <SideRail activePath={current.view.path} />
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-5">
           {current.view.sections.length > 1 && (
             <SectionTabs view={current.view} activePath={current.section.path} />
           )}

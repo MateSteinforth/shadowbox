@@ -44,7 +44,7 @@ function ExportOptions({ disabled = false }: { disabled?: boolean }) {
   }, [format, drumRackGroupA, drumRackGroupB, drumRackGroupC, drumRackGroupD, projectData]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid min-w-0 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
       {format !== 'xm' && (
         <CheckboxField
           name="includeArchivedSamples"
@@ -102,7 +102,7 @@ function ExportOptions({ disabled = false }: { disabled?: boolean }) {
       )}
 
       {flattenedGroups.length > 0 && (
-        <div className="alert alert-warning block text-sm">
+        <div className="alert alert-warning block text-sm sm:col-span-2 lg:col-span-3">
           Group {flattenedGroups.join(', ')} plays pads at different pitches. Merged into one track,
           all of these notes get the same pitch.
         </div>

@@ -45,7 +45,7 @@ const NOTES: Record<ExportFormatId, string> = {
 
 const GROUP_AUDIO_NOTE = `The audio tracks are real recordings of the device, so they sound like it. Each group is recorded separately, so effects that react to the full mix, like the compressor, can differ slightly. The muted MIDI tracks only approximate the sound.`;
 
-const CARD = 'card gap-4 border border-base-300 bg-base-100 p-4 md:p-5';
+const CARD = 'card gap-3 border border-base-300 bg-base-100 p-3 md:p-4';
 
 function ExportView() {
   const { isDirty, canEdit, save, savingStatus } = useEditor();
@@ -133,15 +133,15 @@ function ExportView() {
 
   return (
     <FormProvider {...form}>
-      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <h1 className="text-xl font-semibold">Export project</h1>
         <FormatPicker disabled={isPending} />
-        <p className="max-w-3xl text-sm opacity-70">
+        <p className="text-sm opacity-70">
           {willRecord && format === 'ableton' ? GROUP_AUDIO_NOTE : NOTES[format]}
         </p>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
             {AUDIO_FORMATS.includes(format) && (
               <section className={CARD} aria-label="Real audio">
                 <GroupAudioOptions disabled={isPending} />
@@ -155,7 +155,7 @@ function ExportView() {
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-4">
             <section className={CARD}>
               <InputField
                 label="Name"

@@ -42,7 +42,7 @@ export const EXPORT_FORMATS: ExportFormat[] = [
     value: 'reaper',
   },
   {
-    name: 'FastTracker 2 (.xm)',
+    name: 'FastTracker 2',
     value: 'xm',
   },
 ];
