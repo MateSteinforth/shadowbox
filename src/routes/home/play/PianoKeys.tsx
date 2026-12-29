@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'preact/hooks';
 import Icon from '~/components/Icon';
+import { CHORDS, Chord, getChordNotes } from './chords';
 
 const WHITE_KEYS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
 const BLACK_KEYS = [1, 3, null, 6, 8, 10, null, 13, 15];
@@ -16,10 +17,11 @@ function PianoKeys({
 }: {
   held: Set<number>;
   disabled: boolean;
-  onPress: (note: number) => void;
-  onRelease: (note: number) => void;
+  onPress: (root: number, notes: number[]) => void;
+  onRelease: (root: number) => void;
 }) {
   const [octave, setOctave] = useState(DEFAULT_OCTAVE);
+  const [chord, setChord] = useState<Chord>(CHORDS[0]);
   const base = (octave + 1) * 12;
 
   const renderKey = (semitone: number, className: string, style?: { left: string }) => {
@@ -34,7 +36,7 @@ function PianoKeys({
         className={clsx(className, 'touch-none select-none', held.has(note) && 'bg-primary!')}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
-          onPress(note);
+          onPress(note, getChordNotes(note, chord));
         }}
         onPointerUp={() => onRelease(note)}
         onPointerCancel={() => onRelease(note)}
@@ -46,6 +48,7 @@ function PianoKeys({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm">
+        <h2 className="mr-auto text-base font-semibold">Keys</h2>
         <button
           type="button"
           className="btn btn-sm btn-square"
@@ -66,6 +69,22 @@ function PianoKeys({
           <Icon name="plus" className="size-4" />
         </button>
       </div>
+      <fieldset className="grid grid-cols-6 gap-1" aria-label="Chord">
+        {CHORDS.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            aria-label={item.name}
+            aria-pressed={item === chord}
+            title={item.name}
+            className={clsx('btn btn-sm px-0', item === chord && 'btn-primary')}
+            disabled={disabled}
+            onClick={() => setChord(item)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </fieldset>
       <div className="relative flex h-48">
         {WHITE_KEYS.map((semitone) =>
           renderKey(
@@ -84,8 +103,8 @@ function PianoKeys({
         )}
       </div>
       <p className="text-sm opacity-70">
-        First select a pad on the device and press KEYS there. Then these keys play that pad as
-        notes.
+        Select a pad on the device and press KEYS there to play it as notes. Chords only sound on
+        pads in key mode, which you can set in Edit.
       </p>
     </div>
   );

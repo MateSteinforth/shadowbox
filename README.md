@@ -14,7 +14,7 @@ Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup 
 
 - **Pads**
   - **Edit:** drop audio files onto pads, trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch, and choose which pads mute each other
-  - **Play:** play the pads or a keyboard over USB, start and stop, tap tempo, and move the effect X/Y live
+  - **Play:** play the pads or a keyboard over USB, start and stop, play whole chords with one key, tap tempo, and move the effect X/Y live
   - **Kits:** drop your own audio files onto 12 pads, trim them, slice a loop across the pads at its hits or in equal parts, normalize, tune all samples to the same root note, and send them to the sample slots and pads of a group
   - **Samples:** upload any number of audio files to numbered slots, drag samples from the device or your computer onto pads, listen to, download and delete them, and find the ones no project uses
 - **Song:** arrange scenes in song order, change which pattern each group plays, duplicate and delete scenes

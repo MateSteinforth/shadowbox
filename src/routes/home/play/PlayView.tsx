@@ -32,7 +32,7 @@ function PlayView() {
   const [vibrato, setVibrato] = useState(0);
   const [isSustained, setIsSustained] = useState(false);
   const [held, setHeld] = useState<Set<number>>(new Set());
-  const heldRef = useRef<Set<number>>(new Set());
+  const heldRef = useRef<Map<string, number[]>>(new Map());
   const controlsRef = useRef({ isSustained, vibrato });
   controlsRef.current = { isSustained, vibrato };
 
@@ -51,31 +51,49 @@ function PlayView() {
   const isOtherActive =
     isAvailable && !!activeProject && openProject <= 9 && openProject !== activeProject;
 
-  const press = (note: number) => {
-    if (disabled || heldRef.current.has(note)) {
-      return;
-    }
-    sendNoteOn(note, velocity);
-    heldRef.current = new Set(heldRef.current).add(note);
-    setHeld(heldRef.current);
+  const updateHeld = (next: Map<string, number[]>) => {
+    heldRef.current = next;
+    setHeld(new Set([...next.values()].flat()));
   };
 
-  const release = (note: number) => {
-    if (!heldRef.current.has(note)) {
+  const press = (source: string, notes: number[]) => {
+    if (disabled || heldRef.current.has(source)) {
       return;
     }
-    sendNoteOff(note);
-    heldRef.current = new Set([...heldRef.current].filter((other) => other !== note));
-    setHeld(heldRef.current);
+    const sounding = new Set([...heldRef.current.values()].flat());
+    for (const note of notes) {
+      if (!sounding.has(note)) {
+        sendNoteOn(note, velocity);
+      }
+    }
+    updateHeld(new Map(heldRef.current).set(source, notes));
+  };
+
+  const release = (source: string) => {
+    const notes = heldRef.current.get(source);
+    if (!notes) {
+      return;
+    }
+    const next = new Map(heldRef.current);
+    next.delete(source);
+    const sounding = new Set([...next.values()].flat());
+    for (const note of notes) {
+      if (!sounding.has(note)) {
+        sendNoteOff(note);
+      }
+    }
+    updateHeld(next);
   };
 
   const releaseAll = () => {
-    for (const note of heldRef.current) {
+    for (const note of new Set([...heldRef.current.values()].flat())) {
       sendNoteOff(note);
     }
-    heldRef.current = new Set();
-    setHeld(heldRef.current);
+    updateHeld(new Map());
   };
+
+  const pressPad = (note: number) => press(`pad-${note}`, [note]);
+  const releasePad = (note: number) => release(`pad-${note}`);
 
   useEffect(
     () => () => {
@@ -113,13 +131,13 @@ function PlayView() {
       event.preventDefault();
       const note = getPadNote(group, pad);
       pressedKeys.set(event.code, note);
-      press(note);
+      pressPad(note);
     };
     const handleKeyUp = (event: KeyboardEvent) => {
       const note = pressedKeys.get(event.code);
       if (note !== undefined) {
         pressedKeys.delete(event.code);
-        release(note);
+        releasePad(note);
       }
     };
 
@@ -131,7 +149,7 @@ function PlayView() {
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', releaseAll);
       for (const note of pressedKeys.values()) {
-        release(note);
+        releasePad(note);
       }
     };
   }, [group, velocity, disabled]);
@@ -153,8 +171,8 @@ function PlayView() {
       tiles={isKnown ? getTiles(group) : UNKNOWN_TILES}
       pressed={(pad) => held.has(getPadNote(group, pad))}
       disabled={disabled}
-      onHold={(pad) => press(getPadNote(group, pad))}
-      onRelease={(pad) => release(getPadNote(group, pad))}
+      onHold={(pad) => pressPad(getPadNote(group, pad))}
+      onRelease={(pad) => releasePad(getPadNote(group, pad))}
       onDropFiles={onDropFiles}
       controls={
         <div className="flex flex-col gap-3">
@@ -227,8 +245,12 @@ function PlayView() {
           </p>
         </section>
         <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
-          <h2 className="font-semibold">Keys</h2>
-          <PianoKeys held={held} disabled={disabled} onPress={press} onRelease={release} />
+          <PianoKeys
+            held={held}
+            disabled={disabled}
+            onPress={(root, notes) => press(`key-${root}`, notes)}
+            onRelease={(root) => release(`key-${root}`)}
+          />
         </section>
       </div>
     </PadsLayout>
