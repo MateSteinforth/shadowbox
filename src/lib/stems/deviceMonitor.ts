@@ -1,30 +1,9 @@
-import {
-  MIDI_SYSEX_START,
-  TE_MIDI_ID_0,
-  TE_MIDI_ID_1,
-  TE_MIDI_ID_2,
-  TE_SYSEX_DEBUG,
-} from '../midi/constants';
 import { getDeviceInputPort } from '../midi/device';
+import { DeviceFaultError, isDebugFrame } from '../midi/fault';
 
 const NOTE_ON = 0x90;
 
-export class DeviceFaultError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'DeviceFaultError';
-  }
-}
-
-function isDebugFrame(data: Uint8Array) {
-  return (
-    data[0] === MIDI_SYSEX_START &&
-    data[1] === TE_MIDI_ID_0 &&
-    data[2] === TE_MIDI_ID_1 &&
-    data[3] === TE_MIDI_ID_2 &&
-    data[5] === TE_SYSEX_DEBUG
-  );
-}
+export { DeviceFaultError };
 
 export function createDeviceMonitor() {
   const input = getDeviceInputPort();

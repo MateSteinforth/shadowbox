@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useAtom, useAtomValue } from 'jotai';
 import { useRef } from 'preact/hooks';
+import { silentDeviceAtom } from '~/atoms/deviceFault';
 import { deviceBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
@@ -15,6 +16,7 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
   const openFile = useOpenFile();
   const [projectId, setProjectId] = useAtom(projectIdAtom);
   const { isDirty } = useEditor();
+  const silentDevice = useAtomValue(silentDeviceAtom);
   const isBusy = !!useAtomValue(deviceBusyAtom);
   const appState = useAppState();
   const projects = useProjectsList();
@@ -66,7 +68,9 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
       <p className="text-balance">
         {error
           ? 'This browser cannot reach MIDI devices. Use Chrome or Edge on a computer or an Android phone, and allow MIDI access.'
-          : 'Plug it in with a USB data cable and allow MIDI access when the browser asks.'}
+          : silentDevice
+            ? `${silentDevice} is plugged in but does not answer. Turn it off, unplug the USB cable, plug it in and turn it on again.`
+            : 'Plug it in with a USB data cable and allow MIDI access when the browser asks.'}
       </p>
       <button type="button" className="btn mt-1" onClick={() => inputRef.current?.click()}>
         Open backup file

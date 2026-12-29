@@ -169,8 +169,8 @@ function PlayView() {
     if (isChord && canEdit && playMode === 'key' && savedPlayMode !== 'key') {
       return (
         <p className="text-sm">
-          Pad {keysPadName} is now in key mode. Chords sound as soon as this is sent to the device.
-          Then press KEYS there.
+          Pad {keysPadName} is now in key mode. Press Send now to hear chords, then press KEYS on
+          the device.
         </p>
       );
     }

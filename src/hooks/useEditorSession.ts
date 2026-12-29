@@ -10,7 +10,6 @@ import {
   soundLibraryAtom,
 } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
-import { clearDeviceFault } from '~/lib/editor/deviceLock';
 import { getPatternIndexes, isSameArchive, loadEditorBase } from '~/lib/editor/doc';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
@@ -29,7 +28,6 @@ function useEditorSession() {
 
   useEffect(() => {
     if (!device) {
-      clearDeviceFault();
       store.set(soundLibraryAtom, {});
       queryClient.removeQueries({ queryKey: SOUND_NODES_KEY });
       queryClient.removeQueries({ queryKey: ['waveform'] });

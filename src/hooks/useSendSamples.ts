@@ -1,6 +1,5 @@
 import { useSetAtom } from 'jotai';
 import { assignedSoundsAtom, savingStatusAtom } from '~/atoms/editor';
-import { blockDevice } from '~/lib/editor/deviceLock';
 import {
   encodePcm,
   getKitPadChannelCount,
@@ -101,7 +100,6 @@ function useSendSamples() {
         ...Object.fromEntries(sounds.map((sound) => [sound.id, sound])),
       }));
       if (error instanceof DeviceFaultError) {
-        blockDevice();
         showToast(error.message, 'error');
         return false;
       }

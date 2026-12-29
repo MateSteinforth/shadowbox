@@ -39,8 +39,7 @@ function useDeviceOverview() {
     queryKey: ['device-overview', device?.serial],
     queryFn: loadOverview,
     enabled: !!device && !droppedBackupFile && !savingStatus,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
     networkMode: 'always',
     retry: false,
   });

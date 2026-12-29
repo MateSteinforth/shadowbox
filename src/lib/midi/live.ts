@@ -1,5 +1,6 @@
 import { Group } from '~/types/types';
 import { GROUPS } from '../constants';
+import { logDevice } from '../deviceLog';
 import { getDeviceInputPort, getDeviceOutputPort } from './device';
 
 const NOTE_OFF = 0x80;
@@ -101,6 +102,7 @@ export function createTransport(initialBpm: number) {
   };
 
   const stop = () => {
+    logDevice('stop');
     clocksUntilStart = null;
     clocksPlayed = null;
     getDeviceOutputPort()?.send([STOP], Math.max(performance.now(), nextClockAt));
@@ -111,6 +113,7 @@ export function createTransport(initialBpm: number) {
       bpm = value;
     },
     start: () => {
+      logDevice(`play, ${bpm} BPM`);
       if (timer === null) {
         clocksUntilStart = PREROLL_CLOCKS;
         nextClockAt = performance.now();

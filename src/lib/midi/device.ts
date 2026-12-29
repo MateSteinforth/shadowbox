@@ -1,3 +1,6 @@
+import { silentDeviceAtom } from '~/atoms/deviceFault';
+import { logDevice, logPage } from '../deviceLog';
+import { store } from '../store';
 import {
   BIT_IS_REQUEST,
   BIT_REQUEST_ID_AVAILABLE,
@@ -9,8 +12,17 @@ import {
   TE_MIDI_ID_1,
   TE_MIDI_ID_2,
   TE_SYSEX,
+  TE_SYSEX_FILE,
   TE_SYSEX_GREET,
 } from './constants';
+import { describeRequest, toHex } from './describe';
+import {
+  blockDevice,
+  clearDeviceFault,
+  DeviceFaultError,
+  getDeviceFault,
+  isDebugFrame,
+} from './fault';
 import { TEDevice, TEDeviceIdentification, TESysexMessage } from './types';
 import {
   binToString,
@@ -30,6 +42,7 @@ const messageHandler = new Map<
   number,
   (inputPort: MIDIInput, requestId: number, data: Uint8Array) => void
 >();
+const pendingCancels = new Set<() => void>();
 const portListeners = new Map<MIDIInput, (event: MIDIMessageEvent) => void>();
 
 async function startEventListener(midiAccess: MIDIAccess) {
@@ -46,6 +59,7 @@ async function startEventListener(midiAccess: MIDIAccess) {
     }
 
     const inputPort = event.currentTarget as MIDIInput;
+    logIncoming(event.data);
 
     for (const [requestId, handler] of messageHandler.entries()) {
       handler(inputPort, requestId, event.data);
@@ -55,6 +69,21 @@ async function startEventListener(midiAccess: MIDIAccess) {
   for (const inputPort of inputs) {
     inputPort.addEventListener('midimessage', handleMidiMessage);
     portListeners.set(inputPort, handleMidiMessage);
+  }
+}
+
+function logIncoming(data: Uint8Array) {
+  if (isDebugFrame(data)) {
+    const text = binToString(data.slice(6, -1)).trim();
+    logDevice(`device error message: ${text}`);
+    blockDevice(`The EP-133 reported an internal error (${text}).`);
+    return;
+  }
+  const response = parseTeenageSysex(data.slice());
+  if (response?.type !== 'response') {
+    logDevice(`message from device: ${toHex(data)}`);
+  } else if (!messageHandler.has(response.requestId)) {
+    logDevice(`late or unknown answer to #${response.requestId}, status ${response.hStatus}`);
   }
 }
 
@@ -125,7 +154,7 @@ async function sendIdentAndWaitForReponse(output: MIDIOutput, timeoutMs: number 
 
     const timeoutId = setTimeout(() => {
       messageHandler.delete(requestId);
-      console.warn('Timeout waiting for identity response');
+      console.warn(`No answer to the identity request on ${output.name}`);
       resolve(null);
     }, timeoutMs);
 
@@ -153,6 +182,8 @@ export async function discoverDevicePorts(
     return parsedResponse;
   }
 
+  logDevice(`MIDI outputs: ${outputs.map(({ name }) => name).join(', ')}`);
+
   for (const output of outputs) {
     try {
       console.group('Trying output port:', output.name);
@@ -178,6 +209,9 @@ export async function discoverDevicePorts(
       console.groupEnd();
     }
   }
+
+  const silent = outputs.find(({ name }) => name && /^EP-/.test(name));
+  store.set(silentDeviceAtom, !parsedResponse && silent ? silent.name : null);
 
   return parsedResponse;
 }
@@ -217,7 +251,7 @@ function sendTESysEx(
 export async function sendSysexToDevice(
   command: number,
   payload: Uint8Array | Array<number> = [],
-  timeoutMs: number = 5_000,
+  timeoutMs: number = 10_000,
 ): Promise<TESysexMessage | null> {
   return new Promise<TESysexMessage | null>((resolve, reject) => {
     if (!deviceOutputPort || !deviceInputPort) {
@@ -225,14 +259,39 @@ export async function sendSysexToDevice(
       return;
     }
 
-    const currentRequestId = sendTESysEx(deviceOutputPort, 0, command, new Uint8Array(payload));
+    const fault = getDeviceFault();
+    if (fault) {
+      reject(new DeviceFaultError(fault));
+      return;
+    }
+
+    const data = new Uint8Array(payload);
+    const { text, page } = describeRequest(command, data);
+    const startedAt = performance.now();
+    const currentRequestId = sendTESysEx(deviceOutputPort, 0, command, data);
+    const logResult = (result: string) =>
+      logDevice(
+        `#${currentRequestId} ${text}${page === null ? '' : ` page ${page}`} -> ${result}, ${Math.round(performance.now() - startedAt)} ms`,
+      );
 
     const timeoutHandler = () => {
       messageHandler.delete(currentRequestId);
-      reject(new Error(`Timeout waiting for sysex response for request ${currentRequestId}`));
+      pendingCancels.delete(cancel);
+      logResult('NO ANSWER');
+      const reason = `The EP-133 stopped answering (${text}).`;
+      if (command === TE_SYSEX_FILE) {
+        blockDevice(reason);
+      }
+      reject(new DeviceFaultError(reason));
     };
 
     const timeoutId = setTimeout(timeoutHandler, timeoutMs);
+    const cancel = () => {
+      clearTimeout(timeoutId);
+      logResult('disconnected');
+      reject(new Error('The device was disconnected.'));
+    };
+    pendingCancels.add(cancel);
 
     const handleMidiMessage = (_inputPort: MIDIInput, requestId: number, data: Uint8Array) => {
       if (requestId !== currentRequestId) {
@@ -245,8 +304,18 @@ export async function sendSysexToDevice(
       }
 
       clearTimeout(timeoutId);
-
       messageHandler.delete(currentRequestId);
+      pendingCancels.delete(cancel);
+
+      if (response.status === TE_SYSEX.STATUS_OK && page !== null) {
+        logPage(text, page, performance.now() - startedAt);
+      } else {
+        logResult(
+          response.status === TE_SYSEX.STATUS_OK
+            ? 'ok'
+            : `${response.hStatus} (${response.status}) ${response.string}`,
+        );
+      }
 
       if (response.status === TE_SYSEX.STATUS_OK) {
         resolve(response);
@@ -293,6 +362,10 @@ export async function tryInitDevice(
       metadata: deviceMetadata,
     };
 
+    logDevice(
+      `connected: ${deviceMetadata.product}, OS ${deviceMetadata.os_version || deviceMetadata.sw_version}`,
+    );
+    clearDeviceFault();
     onDeviceFound?.(deviceInfo);
 
     deviceInitialized = true;
@@ -324,6 +397,13 @@ export function setDeviceOutputPort(port: MIDIOutput | null) {
 }
 
 export function disconnectDevice() {
+  logDevice('device disconnected');
+  for (const cancel of pendingCancels) {
+    cancel();
+  }
+  pendingCancels.clear();
+  messageHandler.clear();
+  clearDeviceFault();
   stopEventListener();
   setDeviceInputPort(null);
   setDeviceOutputPort(null);

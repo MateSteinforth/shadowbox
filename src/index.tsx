@@ -5,6 +5,9 @@ import { swUpdateAvailableAtom } from './atoms/swUpdate';
 import { store } from './lib/store';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
+import { startDeviceLog } from './lib/deviceLog';
+
+startDeviceLog();
 
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({

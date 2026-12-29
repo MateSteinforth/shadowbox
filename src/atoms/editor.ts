@@ -1,4 +1,5 @@
 import { atom } from 'jotai';
+import { atomWithStorage } from 'jotai/utils';
 import { EditorBase, EditorDoc } from '~/lib/editor/doc';
 import { EMPTY_KIT, Kit } from '~/lib/editor/kit';
 import { PlaybackSource } from '~/lib/editor/playback';
@@ -41,7 +42,14 @@ export const editorSessionAtom = atom<EditorSession | null>(null);
 export const savingStatusAtom = atom<string | null>(null);
 export const sendStatusAtom = atom<string | null>(null);
 export const sendErrorAtom = atom<string | null>(null);
-export const deviceBusyAtom = atom((get) => get(savingStatusAtom) ?? get(sendStatusAtom));
+export const switchingProjectAtom = atom(false);
+export const deviceBusyAtom = atom(
+  (get) =>
+    get(savingStatusAtom) ??
+    get(sendStatusAtom) ??
+    (get(switchingProjectAtom) ? 'Switching project...' : null),
+);
+export const autoSendAtom = atomWithStorage('auto-send', false, undefined, { getOnInit: true });
 export const transportAtom = atom<Transport | null>(null);
 export const playbackSourceAtom = atom<PlaybackSource | null>(null);
 export const cancelSavingAtom = atom<{ cancel: () => void } | null>(null);

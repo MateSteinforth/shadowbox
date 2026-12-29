@@ -1,6 +1,7 @@
 import { Group, GroupAudioClip } from '../../types/types';
 import { GROUPS } from '../constants';
 import { getDeviceOutputPort } from '../midi/device';
+import { getDeviceFault } from '../midi/fault';
 import {
   getActiveNode,
   getFile,
@@ -288,16 +289,17 @@ export async function recordStems(options: StemsOptions): Promise<StemsOutcome> 
       await recorder.wait(SWITCH_MS);
     }
   } catch (err) {
-    error = monitor?.hasFault()
-      ? new DeviceFaultError(
-          'The device reported an internal error. Turn it off and on again, then restore the temporary slot.',
-        )
-      : toError(err);
+    error =
+      monitor?.hasFault() || getDeviceFault()
+        ? new DeviceFaultError(
+            'The device stopped working. Turn it off and on again, then restore the temporary slot.',
+          )
+        : toError(err);
   }
 
   let scratchRestored = !scratchDirty;
 
-  if (scratchDirty && backup && !monitor?.hasFault()) {
+  if (scratchDirty && backup && !monitor?.hasFault() && !getDeviceFault()) {
     try {
       onProgress(92, `Restoring project ${backup.projectId}...`);
       await new Promise((resolve) => setTimeout(resolve, 1000));

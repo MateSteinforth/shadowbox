@@ -56,8 +56,8 @@ function MixerView() {
       {isPlaying && (
         <p className="text-sm">
           While playing, only the tempo and the two effect knobs change the sound right away. The
-          EP-133 cannot receive the other controls live, so they are sent when you stop, or with
-          Send now, which interrupts playback.
+          EP-133 cannot receive the other controls live. They need Send now, which interrupts
+          playback for a few seconds.
         </p>
       )}
       <div className="flex snap-x gap-2 overflow-x-auto" data-testid="strips">

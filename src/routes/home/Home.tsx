@@ -16,10 +16,12 @@ import useEditorSession from '~/hooks/useEditorSession';
 import useKitStorage from '~/hooks/useKitStorage';
 import { usePageMeta } from '~/hooks/usePageMeta';
 import usePlaybackDetection from '~/hooks/usePlaybackDetection';
+import useProjectOnDevice from '~/hooks/useProjectOnDevice';
 import { PATHS } from '~/lib/paths';
 import ExportView from './Export/ExportView';
 import FeedbackDialog from './FeedbackDialog';
 import RiddimDialog from './RiddimDialog';
+import DeviceFaultNotice from './shell/DeviceFaultNotice';
 import MobileDock from './shell/MobileDock';
 import ProjectPicker from './shell/ProjectPicker';
 import SavingOverlay from './shell/SavingOverlay';
@@ -47,6 +49,7 @@ function Home() {
   useKitStorage();
   useDeviceCursor();
   useAutoSend();
+  useProjectOnDevice();
   usePlaybackDetection();
   usePageMeta({
     title:
@@ -76,6 +79,7 @@ function Home() {
       <div className="flex min-h-0 flex-1">
         <SideRail activePath={current.view.path} />
         <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-5">
+          <DeviceFaultNotice />
           {current.view.sections.length > 1 && (
             <SectionTabs view={current.view} activePath={current.section.path} />
           )}

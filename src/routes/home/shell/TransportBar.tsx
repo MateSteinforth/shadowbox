@@ -1,7 +1,13 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { exportBusyAtom, savingStatusAtom, sendStatusAtom, transportAtom } from '~/atoms/editor';
+import {
+  exportBusyAtom,
+  savingStatusAtom,
+  sendStatusAtom,
+  switchingProjectAtom,
+  transportAtom,
+} from '~/atoms/editor';
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
@@ -29,11 +35,12 @@ function TransportBar() {
   const [playingTransport, setPlayingTransport] = useAtom(transportAtom);
   const isPlaying = !!playingTransport;
   const sendStatus = useAtomValue(sendStatusAtom);
+  const isSwitching = useAtomValue(switchingProjectAtom);
   const wasPlayingRef = useRef(false);
   const transportRef = useRef<Transport | null>(null);
   const tapsRef = useRef<number[]>([]);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const disabled = !device || isSaving || isExportBusy || !!sendStatus;
+  const disabled = !device || isSaving || isExportBusy || !!sendStatus || isSwitching;
   const bpm = customBpm ?? projectBpm ?? DEFAULT_BPM;
 
   const dispose = () => {

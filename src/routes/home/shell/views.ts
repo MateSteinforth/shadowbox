@@ -2,6 +2,7 @@ import { FunctionComponent } from 'preact';
 import { IconName } from '~/components/Icon';
 import { PATHS } from '~/lib/paths';
 import AboutView from '../about/AboutView';
+import LogView from '../about/LogView';
 import ArrangeView from '../arrange/ArrangeView';
 import BackupsView from '../backups/BackupsView';
 import ExportView from '../Export/ExportView';
@@ -94,7 +95,27 @@ export const VIEWS: AppView[] = [
   createView('Export', 'export', PATHS.EXPORT, ExportView, { needsProject: true }),
   createView('Backups', 'backups', PATHS.BACKUPS, BackupsView),
   createView('Guide', 'guide', PATHS.GUIDE, GuideView),
-  createView('About', 'about', PATHS.ABOUT, AboutView),
+  {
+    label: 'About',
+    icon: 'about',
+    path: PATHS.ABOUT,
+    sections: [
+      {
+        path: PATHS.ABOUT,
+        label: 'About',
+        needsProject: false,
+        isEditor: false,
+        component: AboutView,
+      },
+      {
+        path: PATHS.LOG,
+        label: 'Device log',
+        needsProject: false,
+        isEditor: false,
+        component: LogView,
+      },
+    ],
+  },
 ];
 
 export function findView(location: string) {

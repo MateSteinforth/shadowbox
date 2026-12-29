@@ -1,7 +1,7 @@
 export const FAQ = [
   {
     question: `Is it safe to edit projects on my device?`,
-    answer: `<p>Your changes are sent to the device automatically, a moment after you make them. Before that the app checks the project and keeps a backup in your browser. Afterwards it reads everything back and compares it. Undo also undoes changes that were already sent, and you can restore or download the backups on the Backups page.</p><p>Sending takes about ten seconds and interrupts the sound, so the app waits while the device is playing. If you changed something on the device in the meantime, both changes are kept. If you changed the same pad or pattern in both places, nothing is sent and the app tells you.</p><p>Samples are written when you press Send under Pads, Kits. Overwriting or deleting a sample shows a warning first and cannot be undone, because these backups do not contain samples. Use "Back up everything" on the Backups page to save all projects and samples in one file.</p><p>The project format is not documented by Teenage Engineering, so some risk remains. Make a full backup with the official EP Sample Tool before you start.</p>`,
+    answer: `<p>Your changes are sent to the device when you press Send now, or automatically when Auto is on. Before that the app checks the project and keeps a backup in your browser. Afterwards it reads everything back and compares it. Undo also undoes changes that were already sent, and you can restore or download the backups on the Backups page.</p><p>Sending takes about ten seconds and interrupts the sound, so Auto waits while the device is playing. If you changed something on the device in the meantime, both changes are kept. If you changed the same pad or pattern in both places, nothing is sent and the app tells you.</p><p>Samples are written when you press Send under Pads, Kits. Overwriting or deleting a sample shows a warning first and cannot be undone, because these backups do not contain samples. Use "Back up everything" on the Backups page to save all projects and samples in one file.</p><p>The project format is not documented by Teenage Engineering, so some risk remains. Make a full backup with the official EP Sample Tool before you start.</p>`,
   },
   {
     question: `Which devices can I use?`,
@@ -24,8 +24,12 @@ export const FAQ = [
     answer: `<p>Yes. Open or drop a <code>.pak</code> backup file made with the official EP Sample Tool or with Shadowbox to view and export its projects. <code>.tar</code> project files need a connected device, because they do not contain the samples.</p>`,
   },
   {
+    question: `The device stopped answering or does not show up. What can I do?`,
+    answer: `<p>Turn the EP-133 off, unplug the USB cable, plug it in and turn it on again. Then reload this page. Close other tabs and apps that talk to the device, such as the EP Sample Tool.</p><p>If a project looks wrong afterwards, restore it on the Backups page. The Device log under About shows what the app sent last.</p>`,
+  },
+  {
     question: `I found a bug. What should I do?`,
-    answer: `<p>Please open an issue on <a href="https://github.com/MateSteinforth/shadowbox/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>`,
+    answer: `<p>Copy the Device log under About, and open an issue with it on <a href="https://github.com/MateSteinforth/shadowbox/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>`,
   },
   {
     question: `Is this officially approved by Teenage Engineering?`,

@@ -11,6 +11,7 @@ export const PATHS = {
   BACKUPS: '/backups',
   GUIDE: '/guide',
   ABOUT: '/about',
+  LOG: '/about/log',
   FAQ: '/faq',
 } as const;
 

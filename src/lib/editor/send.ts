@@ -5,6 +5,7 @@ import {
   sendErrorAtom,
   sendStatusAtom,
 } from '~/atoms/editor';
+import { logDevice } from '~/lib/deviceLog';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import queryClient from '../queryClient';
@@ -52,7 +53,12 @@ export async function sendProject() {
   }
 
   const { projectId, base, doc } = session;
-  const setStatus = (status: string) => store.set(sendStatusAtom, status);
+  const setStatus = (status: string) => {
+    if (store.get(sendStatusAtom) !== status) {
+      logDevice(`sending project ${projectId}: ${status}`);
+    }
+    store.set(sendStatusAtom, status);
+  };
   let written = { base, doc };
 
   try {

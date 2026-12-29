@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef } from 'preact/hooks';
-import { useLocation } from 'wouter-preact';
 import {
   deviceBusyAtom,
   devicePadHitAtom,
@@ -9,29 +8,24 @@ import {
   litPadsAtom,
   PadPosition,
 } from '~/atoms/editor';
-import { withDevice } from '~/lib/editor/deviceLock';
-import { readCursor, wasGroupJustSelected, watchCursor } from '~/lib/midi/cursor';
+import { logNote } from '~/lib/deviceLog';
+import { wasGroupJustSelected, watchCursor } from '~/lib/midi/cursor';
 import { getPadFromNote, getPadNote, wasNoteJustSent, watchNotes } from '~/lib/midi/live';
-import { PATHS } from '~/lib/paths';
 import { ACTIVE_PROJECT_KEY } from './useActiveProject';
 import useDevice from './useDevice';
 
 const LIT_MS = 180;
-const EVENT_WAIT_MS = 150;
-const MIN_READ_INTERVAL_MS = 1_000;
 
 function useDeviceCursor() {
   const { device } = useDevice();
   const queryClient = useQueryClient();
-  const [location] = useLocation();
   const setLitPads = useSetAtom(litPadsAtom);
   const setHit = useSetAtom(devicePadHitAtom);
   const isBusy = !!useAtomValue(deviceBusyAtom);
   const isExportBusy = useAtomValue(exportBusyAtom);
-  const stateRef = useRef({ isIgnored: false, canRead: false });
+  const stateRef = useRef({ isIgnored: false });
   stateRef.current = {
     isIgnored: isBusy || isExportBusy,
-    canRead: !isBusy && !isExportBusy && location.startsWith(PATHS.PADS),
   };
 
   useEffect(() => {
@@ -39,11 +33,8 @@ function useDeviceCursor() {
       return;
     }
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    let readTimer: ReturnType<typeof setTimeout> | null = null;
-    let lastReadAt = Number.NEGATIVE_INFINITY;
     let current: PadPosition | null = null;
     let hasPadEvents = false;
-    let canRead = true;
 
     const light = ({ group, pad }: PadPosition) => {
       const key = `${group}-${pad}`;
@@ -57,34 +48,12 @@ function useDeviceCursor() {
       );
     };
 
-    const readFromDevice = async () => {
-      readTimer = null;
-      if (hasPadEvents || !canRead || !stateRef.current.canRead) {
-        return;
-      }
-      lastReadAt = performance.now();
-      try {
-        const cursor = await withDevice(readCursor);
-        if (!cursor?.group || cursor.pad === null || hasPadEvents || stateRef.current.isIgnored) {
-          return;
-        }
-        const next = { group: cursor.group, pad: cursor.pad };
-        if (current?.group !== next.group || current.pad !== next.pad) {
-          current = next;
-          setHit({ ...next, isPlayed: true });
-        }
-      } catch (error) {
-        console.warn('The active pad could not be read:', error);
-        canRead = false;
-      }
-    };
-
-    const unwatchCursor = watchCursor(({ group, pad }) => {
+    const unwatchCursor = watchCursor(({ projectId, group, pad }) => {
       if (stateRef.current.isIgnored) {
         return;
       }
       if (!group) {
-        queryClient.invalidateQueries({ queryKey: ACTIVE_PROJECT_KEY });
+        queryClient.setQueriesData({ queryKey: ACTIVE_PROJECT_KEY }, projectId);
         return;
       }
       if (wasNoteJustSent()) {
@@ -104,6 +73,7 @@ function useDeviceCursor() {
     });
 
     const unwatchNotes = watchNotes((note) => {
+      logNote(note);
       if (stateRef.current.isIgnored) {
         return;
       }
@@ -118,18 +88,11 @@ function useDeviceCursor() {
       if (position) {
         light(position);
       }
-      if (canRead && readTimer === null) {
-        const wait = lastReadAt + MIN_READ_INTERVAL_MS - performance.now();
-        readTimer = setTimeout(readFromDevice, Math.max(EVENT_WAIT_MS, wait));
-      }
     });
 
     return () => {
       unwatchCursor();
       unwatchNotes();
-      if (readTimer !== null) {
-        clearTimeout(readTimer);
-      }
       for (const timer of timers.values()) {
         clearTimeout(timer);
       }

@@ -69,8 +69,9 @@ function GuideView() {
       <h1 className="text-xl font-semibold">What Shadowbox does</h1>
       <p className="text-sm">
         Shadowbox edits the projects and samples of your EP-133. Choose a project at the top, change
-        it in the sections below, and your changes are sent to the device by themselves. While it is
-        playing they wait until you stop. Undo works for changes that were already sent, too.
+        it in the sections below and press Send now. Or turn on Auto, and every change is sent to
+        the device by itself, as soon as it is not playing. Undo works for changes that were already
+        sent, too.
       </p>
       <nav className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Sections of Shadowbox">
         {APP_SECTIONS.map(({ path, icon, title, text }) => (

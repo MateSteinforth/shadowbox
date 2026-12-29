@@ -14,7 +14,7 @@ import { getDeviceInputPort } from './device';
 import { getActiveNode, setActiveNode } from './fs';
 import { binToString, unpackInPlace } from './utils';
 
-const PROJECTS_NODE = 2000;
+export const PROJECTS_NODE = 2000;
 const FIRST_PROJECT_NODE = 3000;
 const PROJECT_NODE_SIZE = 1000;
 const GROUP_NODE_SIZE = 100;
@@ -31,6 +31,10 @@ export type DeviceCursor = {
   group: Group | null;
   pad: number | null;
 };
+
+export function getProjectNode(projectId: number) {
+  return FIRST_PROJECT_NODE + (projectId - 1) * PROJECT_NODE_SIZE;
+}
 
 export function parseCursorNode(nodeId: number): DeviceCursor | null {
   const projectIndex = Math.floor((nodeId - FIRST_PROJECT_NODE) / PROJECT_NODE_SIZE);
@@ -109,8 +113,7 @@ export async function selectGroupOnDevice(projectId: number, group: Group) {
       return;
     }
     selectedAt.set(wanted.group, performance.now());
-    const groupsNode =
-      FIRST_PROJECT_NODE + (wanted.projectId - 1) * PROJECT_NODE_SIZE + GROUP_NODE_SIZE;
+    const groupsNode = getProjectNode(wanted.projectId) + GROUP_NODE_SIZE;
     const groupIndex = GROUPS.findIndex(({ id }) => id === wanted.group);
     await setActiveNode(groupsNode, groupsNode + (groupIndex + 1) * GROUP_NODE_SIZE);
     selectedAt.set(wanted.group, performance.now());
@@ -136,12 +139,4 @@ export async function restoreSelectedNodes({
   if (padNode) {
     await setActiveNode(groupNode, padNode);
   }
-}
-
-export async function readCursor() {
-  const projectNode = await getActiveNode(PROJECTS_NODE);
-  const groupNode =
-    projectNode === null ? null : await getActiveNode(projectNode + GROUP_NODE_SIZE);
-  const padNode = groupNode === null ? null : await getActiveNode(groupNode);
-  return padNode === null ? null : parseCursorNode(padNode);
 }

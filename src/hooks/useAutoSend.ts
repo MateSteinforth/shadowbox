@@ -1,6 +1,12 @@
 import { useAtomValue } from 'jotai';
 import { useEffect } from 'preact/hooks';
-import { deviceBusyAtom, exportBusyAtom, sendErrorAtom, transportAtom } from '~/atoms/editor';
+import {
+  autoSendAtom,
+  deviceBusyAtom,
+  exportBusyAtom,
+  sendErrorAtom,
+  transportAtom,
+} from '~/atoms/editor';
 import { sendProject } from '~/lib/editor/send';
 import { getMsSinceLastSentNote, watchNotes } from '~/lib/midi/live';
 import useEditor from './useEditor';
@@ -14,7 +20,9 @@ function useAutoSend() {
   const isExportBusy = useAtomValue(exportBusyAtom);
   const isPlaying = !!useAtomValue(transportAtom);
   const hasError = !!useAtomValue(sendErrorAtom);
-  const canSend = isDirty && canEdit && !isBusy && !isExportBusy && !isPlaying && !hasError;
+  const isAutomatic = useAtomValue(autoSendAtom);
+  const canSend =
+    isAutomatic && isDirty && canEdit && !isBusy && !isExportBusy && !isPlaying && !hasError;
 
   useEffect(() => {
     if (!canSend) {

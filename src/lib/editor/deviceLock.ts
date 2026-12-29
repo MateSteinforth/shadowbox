@@ -1,31 +1,19 @@
-import { DeviceFaultError } from '../stems/deviceMonitor';
+import { DeviceFaultError, getDeviceFault } from '../midi/fault';
+
+const LOCK_NAME = 'ep133-device';
 
 let queue: Promise<unknown> = Promise.resolve();
-let isFaulted = false;
-
-export function clearDeviceFault() {
-  isFaulted = false;
-}
-
-export function blockDevice() {
-  isFaulted = true;
-}
 
 export function withDevice<T>(task: () => Promise<T>): Promise<T> {
-  const run = async () => {
-    if (isFaulted) {
-      throw new DeviceFaultError(
-        'The device reported an error. Turn it off and on again before you continue.',
-      );
+  const run = async (): Promise<T> => {
+    const fault = getDeviceFault();
+    if (fault) {
+      throw new DeviceFaultError(fault);
     }
-    try {
-      return await task();
-    } catch (error) {
-      if (error instanceof DeviceFaultError) {
-        blockDevice();
-      }
-      throw error;
+    if (!navigator.locks) {
+      return task();
     }
+    return (await navigator.locks.request(LOCK_NAME, () => task())) as T;
   };
   const result = queue.then(run, run);
   queue = result.catch(() => undefined);

@@ -1,5 +1,12 @@
-import { getSelectedNodes, restoreSelectedNodes } from '~/lib/midi/cursor';
+import {
+  getProjectNode,
+  getSelectedNodes,
+  PROJECTS_NODE,
+  parseCursorNode,
+  restoreSelectedNodes,
+} from '~/lib/midi/cursor';
 import { getDeviceOutputPort } from '~/lib/midi/device';
+import { getDeviceFault } from '~/lib/midi/fault';
 import {
   getActiveNode,
   getFile,
@@ -17,7 +24,6 @@ import { isSameArchive } from './doc';
 const PREFLIGHT_MS = 1_200;
 const SWITCH_MS = 500;
 const SETTLE_MS = 3_000;
-const PROJECT_COUNT = 9;
 
 export type WriteOptions = {
   projectId: number;
@@ -74,7 +80,7 @@ async function writeVerified(
     monitor.assertHealthy();
     return isSameArchive(data, stored);
   } catch (error) {
-    if (monitor.hasFault()) {
+    if (monitor.hasFault() || getDeviceFault()) {
       throw error;
     }
     console.error(error);
@@ -158,9 +164,9 @@ async function runWrite({
     }
     return data;
   } catch (error) {
-    if (monitor.hasFault()) {
+    if (monitor.hasFault() || getDeviceFault()) {
       throw new DeviceFaultError(
-        'The device reported an error and nothing more was sent. Turn it off and on again, then restore the last version from the Backups page.',
+        'The device stopped working and nothing more was sent. Turn it off and on again, then restore the last version from the Backups page.',
       );
     }
     throw error;
@@ -176,8 +182,11 @@ export function writeProject(options: WriteOptions) {
 async function runLoad(projectId: number) {
   const monitor = createDeviceMonitor();
   try {
-    const rootId = await findNode('/projects');
-    await setActiveNode(rootId, await findNode(`/projects/${getProjectName(projectId)}`));
+    const node = getProjectNode(projectId);
+    if ((await getActiveNode(PROJECTS_NODE)) === node) {
+      return;
+    }
+    await setActiveNode(PROJECTS_NODE, node);
     await wait(SWITCH_MS);
     monitor.assertHealthy();
   } finally {
@@ -191,13 +200,7 @@ export function loadProjectOnDevice(projectId: number) {
 
 export function getActiveProject() {
   return withDevice(async () => {
-    const active = await getActiveNode(await findNode('/projects'));
-    for (let projectId = 1; projectId <= PROJECT_COUNT; projectId++) {
-      const node = await getFileNodeByPath(`/projects/${getProjectName(projectId)}`);
-      if (node && node.nodeId === active) {
-        return projectId;
-      }
-    }
-    return null;
+    const active = await getActiveNode(PROJECTS_NODE);
+    return active === null ? null : (parseCursorNode(active)?.projectId ?? null);
   });
 }

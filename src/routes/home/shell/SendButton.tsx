@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
-import { sendErrorAtom, sendStatusAtom, transportAtom } from '~/atoms/editor';
+import { autoSendAtom, sendErrorAtom, sendStatusAtom, transportAtom } from '~/atoms/editor';
 import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
 
@@ -8,6 +8,7 @@ function SendButton() {
   const { session, isDirty, canEdit, save } = useEditor();
   const status = useAtomValue(sendStatusAtom);
   const error = useAtomValue(sendErrorAtom);
+  const isAutomatic = useAtomValue(autoSendAtom);
   const isPlaying = !!useAtomValue(transportAtom);
 
   if (!session || (!canEdit && !status)) {
@@ -29,8 +30,10 @@ function SendButton() {
 
   const label = error && isDirty ? 'Not sent' : isDirty ? 'Send now' : 'On device';
   const hint = isPlaying
-    ? 'Your changes are sent when you stop. Press to send them now, which interrupts playback for a few seconds.'
-    : 'Your changes are sent automatically in a moment.';
+    ? 'Press to send your changes now, which interrupts playback for a few seconds.'
+    : isAutomatic
+      ? 'Your changes are sent automatically in a moment.'
+      : 'Press to send your changes to the device. Undo works afterwards, too.';
 
   return (
     <button

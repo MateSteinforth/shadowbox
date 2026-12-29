@@ -2,7 +2,7 @@ import { useAtom, useAtomValue } from 'jotai';
 import { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { Link } from 'wouter-preact';
-import { deviceBusyAtom, exportBusyAtom } from '~/atoms/editor';
+import { autoSendAtom, deviceBusyAtom, exportBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import Icon from '~/components/Icon';
 import Logo from '~/components/Logo';
@@ -24,6 +24,7 @@ function TopBar() {
   const appState = useAppState();
   const projects = useProjectsList();
   const { isDirty, canUndo, canRedo, undo, redo } = useEditor();
+  const [isAutomatic, setIsAutomatic] = useAtom(autoSendAtom);
   const deviceBusy = useAtomValue(deviceBusyAtom);
   const isExportBusy = useAtomValue(exportBusyAtom);
   const isLocked = !!deviceBusy || isExportBusy;
@@ -134,6 +135,18 @@ function TopBar() {
         >
           <Icon name="redo" />
         </button>
+        <label
+          className="flex cursor-pointer items-center gap-1.5 text-sm max-md:hidden"
+          title="Send every change to the device by itself. It waits while the device is playing."
+        >
+          <input
+            type="checkbox"
+            className="toggle toggle-xs toggle-primary"
+            checked={isAutomatic}
+            onChange={(event) => setIsAutomatic(event.currentTarget.checked)}
+          />
+          Auto
+        </label>
         <SendButton />
       </div>
     </header>

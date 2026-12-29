@@ -19,16 +19,7 @@ import { formatBytes } from '~/lib/editor/samples';
 import { discardChanges } from '~/lib/editor/send';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
-import { AbortError } from '~/lib/utils';
-
-function saveFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
+import { AbortError, saveFile } from '~/lib/utils';
 
 function FullBackupSection() {
   const { device } = useDevice();

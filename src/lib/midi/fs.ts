@@ -29,6 +29,9 @@ const DEFAULT_DEVICE_CHUNK_SIZE = 512;
 const WRITE_TIMEOUT_MS = 20_000;
 const PUT_FRAME_OVERHEAD = 18;
 
+const RELIST_MS = 60_000;
+
+let lastListedAt = Number.NEGATIVE_INFINITY;
 const fileNodesCache: Record<string, TEFileNode> = {};
 
 export async function getFile(
@@ -103,7 +106,9 @@ export async function getFile(
 export async function getFileList(): Promise<TEFileNode[]> {
   await sendSysexToDevice(TE_SYSEX_FILE, buildSysExFileInitRequest(4 * 1024 * 1024, 0));
 
-  return getFileListInternal();
+  const list = await getFileListInternal();
+  lastListedAt = performance.now();
+  return list;
 }
 
 async function getFileListInternal(
@@ -149,7 +154,7 @@ async function getFileListInternal(
       fileNodesCache[filePath] = item;
       filesList.push(item);
 
-      if (fileType === 'folder') {
+      if (fileType === 'folder' && path !== '/projects') {
         await getFileListInternal(entry.nodeId, filesList, filePath);
       }
     }
@@ -205,6 +210,10 @@ export async function getFileNodeByPath(path: string) {
     return fileNodesCache[path];
   }
 
+  if (performance.now() - lastListedAt < RELIST_MS) {
+    return null;
+  }
+
   const filesList = await getFileList();
 
   return filesList.find((file) => file.fileName === path) || null;
@@ -222,6 +231,7 @@ export async function listSoundNodes() {
 }
 
 export function resetFileCache() {
+  lastListedAt = Number.NEGATIVE_INFINITY;
   for (const key in fileNodesCache) {
     delete fileNodesCache[key];
   }
@@ -366,10 +376,13 @@ export async function setActiveNode(nodeId: number, activeNodeId: number) {
   await sendSysexToDevice(
     TE_SYSEX_FILE,
     buildSysExFileSetMetadataRequest(nodeId, { active: activeNodeId }),
+    WRITE_TIMEOUT_MS,
   );
 
   const active = await getActiveNode(nodeId);
   if (active !== activeNodeId) {
-    throw new Error(`Device did not switch projects (active ${active}, expected ${activeNodeId})`);
+    throw new Error(
+      `Device did not change its selection (active ${active}, expected ${activeNodeId})`,
+    );
   }
 }
