@@ -45,10 +45,10 @@ function FileInput({
         {files.map((file, index) => (
           <div
             key={`${file.name}-${index}`}
-            className="flex gap-2 items-center p-2 bg-gray-50 rounded"
+            className="flex gap-2 items-center p-2 bg-base-200 rounded-field"
           >
             <IconFile className="w-6 h-6 flex-shrink-0" />
-            <span className="text-sm truncate flex-1 max-w-[500px]">{file.name}</span>
+            <span className="text-sm truncate flex-1 min-w-0">{file.name}</span>
             <span className="text-xs opacity-60 flex-shrink-0 ml-auto">
               {(file.size / 1024).toFixed(2)}KB
             </span>

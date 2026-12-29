@@ -1,0 +1,134 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAtom } from 'jotai';
+import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
+import { savingStatusAtom } from '~/atoms/editor';
+import Icon from '~/components/Icon';
+import useDevice from '~/hooks/useDevice';
+import useEditor from '~/hooks/useEditor';
+import { SKU_EP133 } from '~/lib/constants';
+import {
+  addBackup,
+  deleteBackup,
+  downloadBackup,
+  listBackups,
+  ProjectBackup,
+} from '~/lib/editor/backups';
+import { writeProject } from '~/lib/editor/save';
+import { store } from '~/lib/store';
+import { showToast } from '~/lib/toast';
+
+function BackupsView() {
+  const queryClient = useQueryClient();
+  const { device } = useDevice();
+  const { session, isDirty, canEdit } = useEditor();
+  const [savingStatus, setSavingStatus] = useAtom(savingStatusAtom);
+  const { data: backups = [], error } = useQuery({
+    queryKey: ['backups', !!savingStatus],
+    queryFn: listBackups,
+    networkMode: 'always',
+    retry: false,
+  });
+  const canRestore =
+    device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !savingStatus;
+
+  const run = async (action: () => Promise<void>) => {
+    try {
+      await action();
+    } catch (err) {
+      console.error(err);
+      showToast(err instanceof Error ? err.message : String(err), 'error');
+    }
+    await queryClient.invalidateQueries({ queryKey: ['backups'] });
+  };
+
+  const handleRestore = (backup: ProjectBackup) => {
+    const isOpen = session?.projectId === String(backup.projectId);
+    const warning = isOpen && isDirty ? ' Your unsaved changes will be lost.' : '';
+    const question = `Replace project ${backup.projectId} on the device with this backup?${warning}`;
+    if (!window.confirm(question)) {
+      return;
+    }
+
+    run(async () => {
+      try {
+        setSavingStatus('Checking device...');
+        await writeProject({
+          projectId: backup.projectId,
+          data: backup.data,
+          expected: null,
+          onProgress: setSavingStatus,
+        });
+        await queryClient.refetchQueries({ queryKey: ['project', String(backup.projectId)] });
+        showToast(`Project ${backup.projectId} was restored`, 'info');
+      } finally {
+        setSavingStatus(null);
+      }
+    });
+  };
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-xl font-semibold">Backups</h1>
+        {session && canEdit && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              run(async () => {
+                await addBackup(Number(session.projectId), session.base.bytes);
+              })
+            }
+          >
+            Back up project {session.projectId}
+          </button>
+        )}
+      </div>
+      <p className="text-sm">
+        Before every save, the project on the device is copied here first. Backups stay in this
+        browser and hold the project without its samples. Download the ones you want to keep.
+      </p>
+      {error && <p className="text-sm text-error">{error.message}</p>}
+      {backups.length === 0 ? (
+        <p className="py-8 text-center opacity-70">No backups yet.</p>
+      ) : (
+        <ul className="card divide-y divide-base-300 border border-base-300 bg-base-100">
+          {backups.map((backup) => (
+            <li key={backup.id} className="flex flex-wrap items-center gap-2 p-3">
+              <div className="mr-auto">
+                <p className="font-medium">Project {backup.projectId}</p>
+                <p className="text-sm opacity-70">{new Date(backup.createdAt).toLocaleString()}</p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={!canRestore}
+                onClick={() => handleRestore(backup)}
+              >
+                Restore
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => downloadBackup(backup)}>
+                Download
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-square"
+                aria-label="Delete backup"
+                title="Delete backup"
+                onClick={() => {
+                  if (window.confirm('Delete this backup?')) {
+                    run(() => deleteBackup(backup.id));
+                  }
+                }}
+              >
+                <Icon name="trash" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default BackupsView;

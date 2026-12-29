@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { withDevice } from '~/lib/editor/deviceLock';
 import { recordStems, restoreScratchProject, ScratchBackup, StemsOptions } from '~/lib/stems';
 import { AbortError } from '~/lib/utils';
 
@@ -95,7 +96,7 @@ function useStemRecorder() {
     setIsBusy(true);
 
     try {
-      await restoreScratchProject(backup);
+      await withDevice(() => restoreScratchProject(backup));
       setBackup(null);
       setWarnings([]);
     } catch (error) {

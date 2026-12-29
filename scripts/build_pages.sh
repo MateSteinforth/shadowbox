@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 OUT="$1"
 mkdir -p "$OUT"
 
-BASE_PATH=/ep133-export-to-daw/ \
-VITE_SOURCE_URL=/ep133-export-to-daw/source.tar.gz \
+BASE_PATH=/shadowbox/ \
+VITE_SOURCE_URL=/shadowbox/source.tar.gz \
   pnpm exec vite build --outDir "$OUT" --sourcemap false
 
 cp "$OUT/index.html" "$OUT/faq.html"

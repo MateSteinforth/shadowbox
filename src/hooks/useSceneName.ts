@@ -44,8 +44,7 @@ function useSceneName(projectId: string, originalName: string = '') {
   const key = projectPrefix + getSceneNameKey(originalName);
   const defaultName = getDefaultSceneName(originalName);
   const [sceneName, setSceneNameState] = usePersistedState<string>(key, defaultName);
-  const { hasCustomNames, setHasCustomNames, syncCustomSceneNames } =
-    useCustomSceneNames(projectId);
+  const { hasCustomNames, syncCustomSceneNames } = useCustomSceneNames(projectId);
 
   useEffect(() => {
     if (originalName === '') {
@@ -81,19 +80,6 @@ function useSceneName(projectId: string, originalName: string = '') {
     [defaultName, key, setSceneNameState, syncCustomSceneNames],
   );
 
-  const resetSceneNames = useCallback(() => {
-    try {
-      const keysToRemove = Object.keys(localStorage).filter((key) => key.startsWith(projectPrefix));
-
-      keysToRemove.forEach((key) => {
-        localStorage.removeItem(key);
-      });
-      setHasCustomNames(false);
-    } catch (error) {
-      console.warn(`Error removing localStorage keys for "${projectPrefix}":`, error);
-    }
-  }, [projectPrefix, setHasCustomNames]);
-
   function getSceneName(name: string) {
     const defaultName = getDefaultSceneName(name);
 
@@ -116,7 +102,31 @@ function useSceneName(projectId: string, originalName: string = '') {
     }
   }
 
-  return { sceneName, setSceneName, getSceneName, resetSceneNames };
+  const shiftSceneNames = useCallback(
+    (from: number, count: number, delta: 1 | -1) => {
+      const getKey = (scene: number) =>
+        projectPrefix + getSceneNameKey(String(scene).padStart(2, '0'));
+
+      try {
+        const names = Array.from({ length: count + 2 }, (_, i) => localStorage.getItem(getKey(i)));
+        for (let scene = from; scene <= count + 1; scene++) {
+          const source = scene - delta;
+          const name = delta === 1 && source < from ? null : (names[source] ?? null);
+          if (name === null) {
+            localStorage.removeItem(getKey(scene));
+          } else {
+            localStorage.setItem(getKey(scene), name);
+          }
+        }
+        syncCustomSceneNames();
+      } catch (error) {
+        console.warn('Error moving scene names:', error);
+      }
+    },
+    [projectPrefix, syncCustomSceneNames],
+  );
+
+  return { sceneName, setSceneName, getSceneName, shiftSceneNames };
 }
 
 export default useSceneName;

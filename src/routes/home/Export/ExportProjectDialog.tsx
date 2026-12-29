@@ -14,7 +14,7 @@ import useExportProject, { EXPORT_FORMATS } from '~/hooks/useExportProject';
 import useGroupAudioPasses from '~/hooks/useGroupAudioPasses';
 import { usePersistedFormValues } from '~/hooks/usePersistedFormValues';
 import { GroupAudioError } from '~/hooks/useStemRecorder';
-import { BASE_URL, HAS_FEEDBACK } from '~/lib/constants';
+import { HAS_FEEDBACK } from '~/lib/constants';
 import { ExportFormatId } from '~/types/types';
 import ExportOptions from './ExportOptions';
 import ExportScenes from './ExportScenes';
@@ -119,9 +119,9 @@ function ExportProjectDialog({
         isOpen={open}
         onClose={() => onOpenChange(false)}
         preventClose={isDeviceLocked}
-        className="min-w-200 max-w-175"
+        className="max-w-3xl"
       >
-        <div className="flex flex-col gap-2 min-w-150">
+        <div className="flex flex-col gap-2">
           <h3 className="text-lg font-semibold">Export</h3>
           <SelectField name="format" disabled={isPending} className="mr-auto mb-4">
             {EXPORT_FORMATS.map((f) => (
@@ -134,11 +134,11 @@ function ExportProjectDialog({
           <InputField
             name="projectName"
             disabled={isPending}
-            className="w-100"
+            className="w-full sm:max-w-sm"
             placeholder="Enter project name"
             transform={sanitizeFileName}
           />
-          <div className="flex gap-14 mt-2">
+          <div className="mt-2 flex flex-col gap-6 sm:flex-row sm:gap-14">
             <ExportOptions disabled={isPending} />
             <ExportScenes disabled={isPending} />
           </div>
@@ -151,34 +151,13 @@ function ExportProjectDialog({
               </div>
             </div>
           )}
-
-          {!result && !percentage && (
-            <a
-              href="https://eptoolkit.ep133-to-daw.cc/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-creme w-full bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border)_1px,transparent_1px)] [background-size:40px_40px] border border-black gap-2 p-2 text-black flex mt-4 justify-center items-center"
-            >
-              <p>
-                Want fader automation support? Get <strong>EP Toolkit</strong>: desktop app for
-                exporting, sample management, backups and more.{' '}
-              </p>
-              <img
-                src={`${BASE_URL}eptoolkit/eptoolkit-logo.png`}
-                alt="EP Toolkit"
-                className="size-10 shrink-0 ml-auto"
-              />
-            </a>
-          )}
         </div>
 
         <div className="mt-4 min-h-13.5">
           {percentage > 0 && (
             <>
-              <div className="h-7.5 border border-black bg-[#ccc]">
-                <div className="h-full bg-brand" style={{ width: `${percentage}%` }} />
-              </div>
-              <div className="text-sm text-black min-h-5 text-center mt-1">{pendingStatus}</div>
+              <progress className="progress progress-primary w-full" value={percentage} max={100} />
+              <div className="text-sm min-h-5 text-center mt-1">{pendingStatus}</div>
             </>
           )}
 
@@ -188,7 +167,7 @@ function ExportProjectDialog({
               {result.files.map((f) => (
                 <div key={f.name} className="flex gap-2 items-center">
                   <IconFile className="w-6 h-6" />
-                  <a href={f.url} download={f.name} className="text-blue-500">
+                  <a href={f.url} download={f.name} className="link break-all">
                     {f.name}
                   </a>
                   <span className="mr-auto text-sm opacity-80 ml-2">
@@ -201,17 +180,17 @@ function ExportProjectDialog({
                 <div className="mt-4">
                   <h3 className="text-lg font-semibold">Sample Report</h3>
                   <div className="text-sm">
-                    <p className="text-green-600">
+                    <p className="text-success">
                       ✓ Downloaded: {sampleReport.downloaded.length} samples
                     </p>
                     {sampleReport.missing.length > 0 && (
                       <div className="mt-2">
-                        <p className="text-red-600">
+                        <p className="text-error">
                           ✗ Missing: {sampleReport.missing.length} samples
                         </p>
                         <ul className="mt-1 ml-4 max-h-25 overflow-y-auto">
                           {sampleReport.missing.map((missing, index) => (
-                            <li key={index} className="text-red-500 text-xs truncate">
+                            <li key={index} className="text-error text-xs truncate">
                               {missing.name}: {missing.error}
                             </li>
                           ))}
@@ -225,7 +204,7 @@ function ExportProjectDialog({
           )}
 
           {groupAudio.warnings.length > 0 && (
-            <div className="mt-4 bg-yellow-100 border border-yellow-400 text-yellow-800 px-3 py-2 text-sm">
+            <div className="mt-4 alert alert-warning text-sm">
               {groupAudio.warnings.map((warning) => (
                 <p key={warning}>{warning}</p>
               ))}
@@ -233,7 +212,7 @@ function ExportProjectDialog({
           )}
 
           {groupAudio.unrestoredProjectId !== null && (
-            <div className="mt-4 bg-yellow-100 border border-yellow-400 text-yellow-800 px-3 py-2 text-sm flex gap-4 items-center">
+            <div className="mt-4 alert alert-warning text-sm">
               <span>
                 Project {groupAudio.unrestoredProjectId} still holds the temporary copy. If the
                 device is stuck, turn it off and on first, then restore the slot.
@@ -250,9 +229,9 @@ function ExportProjectDialog({
           )}
 
           {error && (
-            <div className="my-4 bg-red-100/50 p-4">
+            <div className="my-4 rounded-box border border-error p-4">
               <h3 className="text-lg font-semibold text-center">Error</h3>
-              <p className="text-sm text-red-500 text-center">
+              <p className="text-sm text-center">
                 {error instanceof GroupAudioError
                   ? error.message
                   : `Opps, that's not good. Hope the error tracking system helps me to find the problem.
@@ -264,7 +243,7 @@ function ExportProjectDialog({
           )}
         </div>
 
-        <div className="flex gap-4 mt-5">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           {HAS_FEEDBACK && (
             <Button
               variant="secondary"

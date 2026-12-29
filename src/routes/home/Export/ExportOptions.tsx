@@ -45,7 +45,7 @@ function ExportOptions({ disabled = false }: { disabled?: boolean }) {
   }, [format, drumRackGroupA, drumRackGroupB, drumRackGroupC, drumRackGroupD, projectData]);
 
   return (
-    <div className="flex flex-col gap-2 min-w-1/2">
+    <div className="flex flex-col min-w-0 flex-1 gap-2">
       <h4 className="font-semibold">Options</h4>
       {format === 'dawproject' && (
         <>
@@ -225,7 +225,7 @@ function ExportOptions({ disabled = false }: { disabled?: boolean }) {
       )}
 
       {notesVariationWarnings.length > 0 && (
-        <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-3 py-2 rounded text-sm mt-4">
+        <div className="alert alert-warning mt-4 block text-sm">
           <strong>Warning:</strong> The following groups contain tracks with multiple note
           variations. Merging them into a single track or Drum Rack will flatten all notes to a
           single pitch: {notesVariationWarnings.join(', ')}

@@ -46,7 +46,7 @@ function ExportScenes({ disabled = false }: { disabled?: boolean }) {
         )}
       />
       <div
-        className={clsx('flex flex-col gap-2 w-50', {
+        className={clsx('flex flex-col gap-2 w-full sm:w-50', {
           'max-h-35 overflow-y-auto': scenes.length > 5,
         })}
       >

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ep133-to-daw.cc/sitemap.xml
+Sitemap: https://matesteinforth.github.io/shadowbox/sitemap.xml

@@ -33,12 +33,7 @@ function UpdateNotifier({ className }: { className?: string }) {
   }
 
   return (
-    <div
-      className={clsx(
-        'bg-blue-200 text-blue-800 px-4 py-1 text-center text-sm border-b border-blue-300',
-        className,
-      )}
-    >
+    <div className={clsx('bg-info text-info-content px-4 py-1 text-center text-sm', className)}>
       A new version is available. Reloading in {countdown} second{countdown !== 1 ? 's' : ''}...
     </div>
   );

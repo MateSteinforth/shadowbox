@@ -43,20 +43,16 @@ function Donate({ className = '' }: { className?: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        className={clsx(className, 'italic animate-[pulse-slow_2s_ease-in-out_infinite]')}
-        onClick={() => setOpen(true)}
-      >
-        Donate!
+      <button type="button" className={clsx(className)} onClick={() => setOpen(true)}>
+        Donate
       </button>
       <Dialog isOpen={open} onClose={() => setOpen(false)}>
-        <div className="flex flex-col gap-2 min-w-150">
+        <div className="flex flex-col gap-2 min-w-0">
           <h1 className="text-xl font-semibold">Donate</h1>
-          <p>If you like this tool, please consider donating to support the development.</p>
+          <p>Donations go to phones24, who made the original EP-133: Export To DAW.</p>
           <p>Thank you!</p>
 
-          <div className="mt-10">
+          <div className="mt-2">
             <h2 className="text-xl leading-12">Crypto</h2>
             <ul className="space-y-3">
               {WALLETS.map((wallet) => (
@@ -65,13 +61,13 @@ function Donate({ className = '' }: { className?: string }) {
                   <button
                     type="button"
                     onClick={() => copyToClipboard(wallet.address, wallet.label)}
-                    className="bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded text-sm font-mono transition-colors cursor-pointer select-all"
+                    className="bg-base-200 hover:bg-base-300 px-3 py-1 rounded-field text-sm font-mono cursor-pointer select-all break-all text-left"
                     title="Copy address"
                   >
                     {wallet.address}
                   </button>
                   {copiedAddress === wallet.label && (
-                    <span className="text-green-600 text-sm font-medium">✓ Copied!</span>
+                    <span className="text-success text-sm font-medium">✓ Copied!</span>
                   )}
                 </li>
               ))}
@@ -84,7 +80,7 @@ function Donate({ className = '' }: { className?: string }) {
             </a>
           </div>
 
-          <div className="flex gap-4 justify-end mt-20">
+          <div className="flex gap-4 justify-end mt-6">
             <Button onClick={() => setOpen(false)} variant="secondary">
               Close
             </Button>

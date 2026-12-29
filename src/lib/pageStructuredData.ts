@@ -1,4 +1,4 @@
-const SITE_URL = 'https://ep133-to-daw.cc';
+const SITE_URL = 'https://matesteinforth.github.io/shadowbox';
 
 export interface StructuredData {
   '@context': string;
@@ -9,31 +9,25 @@ const website = {
   '@type': 'WebSite',
   '@id': `${SITE_URL}/#website`,
   url: `${SITE_URL}/`,
-  name: 'EP-133: Export To DAW',
+  name: 'Shadowbox',
   inLanguage: 'en',
-  publisher: { '@id': `${SITE_URL}/#organization` },
+  publisher: { '@id': `${SITE_URL}/#author` },
 };
 
-const organization = {
-  '@type': 'Organization',
-  '@id': `${SITE_URL}/#organization`,
-  name: 'Randomware Audio',
-  url: 'https://randomware-audio.cc/',
-  sameAs: ['https://github.com/phones24', 'https://discord.gg/Zrc8UEU8Gn'],
-  contactPoint: {
-    '@type': 'ContactPoint',
-    contactType: 'customer support',
-    email: 'ep133todaw@proton.me',
-  },
+const author = {
+  '@type': 'Person',
+  '@id': `${SITE_URL}/#author`,
+  name: 'Mate Steinforth',
+  url: 'https://github.com/MateSteinforth',
 };
 
 const application = {
   '@type': 'WebApplication',
   '@id': `${SITE_URL}/#app`,
-  name: 'EP-133: Export To DAW',
+  name: 'Shadowbox',
   url: `${SITE_URL}/`,
   description:
-    'Export Teenage Engineering EP-133, EP-1320 and EP-40 projects to Ableton Live, DAWproject, REAPER, MIDI or FastTracker 2 directly in your browser.',
+    'Edit songs, patterns and pads of your EP-133 and export projects to Ableton Live, DAWproject, REAPER or MIDI in your browser. No install; works with WebMIDI.',
   applicationCategory: 'MusicApplication',
   operatingSystem: 'Any modern browser',
   browserRequirements: 'Requires WebMIDI support',
@@ -43,15 +37,17 @@ const application = {
     price: '0',
     priceCurrency: 'USD',
   },
+  isBasedOn: 'https://github.com/phones24/ep133-export-to-daw',
   featureList: [
+    'Edit songs, scenes, patterns and pads of the EP-133',
     'Export EP-133, EP-1320 and EP-40 projects to Ableton Live',
     'Export to DAWproject, REAPER, MIDI and FastTracker 2',
     'Export projects from .pak or .ppak backup files',
     'Works offline as a progressive web app',
   ],
-  screenshot: `${SITE_URL}/ep133-to-daw.png`,
-  author: { '@id': `${SITE_URL}/#organization` },
-  sameAs: ['https://github.com/phones24/ep133-export-to-daw'],
+  screenshot: `${SITE_URL}/shadowbox.png`,
+  author: { '@id': `${SITE_URL}/#author` },
+  sameAs: ['https://github.com/MateSteinforth/shadowbox'],
 };
 
 export function createFaqStructuredData(
@@ -64,7 +60,7 @@ export function createFaqStructuredData(
         '@type': 'FAQPage',
         '@id': `${SITE_URL}/faq#faq`,
         url: `${SITE_URL}/faq`,
-        name: 'EP-133 Export to DAW FAQ',
+        name: 'Shadowbox FAQ',
         inLanguage: 'en',
         mainEntity: content.map(({ question, answer }) => ({
           '@type': 'Question',
@@ -76,7 +72,7 @@ export function createFaqStructuredData(
         })),
       },
       website,
-      organization,
+      author,
     ],
   };
 }
@@ -84,7 +80,7 @@ export function createFaqStructuredData(
 export const pageStructuredData: Record<string, StructuredData> = {
   '/': {
     '@context': 'https://schema.org',
-    '@graph': [application, website, organization],
+    '@graph': [application, website, author],
   },
 };
 

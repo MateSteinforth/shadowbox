@@ -206,19 +206,3 @@ export async function untar(file: File | ArrayBuffer | Uint8Array): Promise<TarF
 
   return files;
 }
-
-export function arrayBufferToText(data: Uint8Array, encoding: string = 'utf-8'): string {
-  const decoder = new TextDecoder(encoding);
-  return decoder.decode(data);
-}
-
-export function createBlobUrl(
-  tarFile: TarFile,
-  mimeType: string = 'application/octet-stream',
-): string {
-  if (!tarFile.data) {
-    throw new Error('Tar file data is null');
-  }
-  const blob = new Blob([new Uint8Array(tarFile.data)], { type: mimeType });
-  return URL.createObjectURL(blob);
-}

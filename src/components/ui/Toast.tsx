@@ -5,6 +5,7 @@ import { removeToastAtom, type ToastMessage, toastsAtom } from '../../atoms/toas
 import Button from './Button';
 
 const TOAST_DURATION = 5000;
+const ERROR_DURATION = 15000;
 
 function ToastItem({ toast, onRemove }: { toast: ToastMessage; onRemove: (id: string) => void }) {
   const toastRef = useRef<HTMLDivElement>(null);
@@ -16,9 +17,12 @@ function ToastItem({ toast, onRemove }: { toast: ToastMessage; onRemove: (id: st
   }, [toast.id]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      onRemove(toast.id);
-    }, TOAST_DURATION);
+    const timer = setTimeout(
+      () => {
+        onRemove(toast.id);
+      },
+      toast.severity === 'error' ? ERROR_DURATION : TOAST_DURATION,
+    );
 
     return () => clearTimeout(timer);
   }, [toast.id, onRemove]);
@@ -27,17 +31,22 @@ function ToastItem({ toast, onRemove }: { toast: ToastMessage; onRemove: (id: st
     <div
       ref={toastRef}
       popover
-      className="fixed inset-auto left-8 bottom-8 m-0 bg-transparent z-100"
+      className="fixed inset-auto left-1/2 top-16 m-0 w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 bg-transparent"
     >
       <div
         className={clsx(
-          'flex gap-8 items-center px-4 py-3 shadow-md max-w-125 w-full text-black/90 border border-gray-800',
-          'transform transition-all duration-300 ease-out',
-          toast.severity === 'error' ? 'bg-red-500' : 'bg-[#7af07e]',
+          'alert flex items-center gap-4 shadow-lg',
+          toast.severity === 'error' ? 'alert-error' : 'alert-success',
         )}
       >
         <p className="flex-1">{toast.message}</p>
-        <Button variant="primary" size="sm" onClick={() => onRemove(toast.id)} className="ml-auto">
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Close"
+          onClick={() => onRemove(toast.id)}
+          className="ml-auto"
+        >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"

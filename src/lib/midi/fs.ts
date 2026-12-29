@@ -208,6 +208,17 @@ export async function getFileNodeByPath(path: string) {
   return filesList.find((file) => file.fileName === path) || null;
 }
 
+export async function listSoundNodes() {
+  const getSounds = () =>
+    Object.values(fileNodesCache).filter((node) => /^\/sounds\/\d{3}\.pcm$/.test(node.fileName));
+
+  if (getSounds().length === 0) {
+    await getFileList();
+  }
+
+  return getSounds().sort((a, b) => a.fileName.localeCompare(b.fileName));
+}
+
 export function resetFileCache() {
   for (const key in fileNodesCache) {
     delete fileNodesCache[key];
@@ -245,6 +256,7 @@ export async function putProjectArchive(
   parentId: number,
   fileName: string,
   data: Uint8Array,
+  assertHealthy: () => void = () => {},
 ) {
   const pageSize = getPutPageSize(await initFileWriteSession());
 
@@ -259,6 +271,8 @@ export async function putProjectArchive(
     ),
     WRITE_TIMEOUT_MS,
   );
+
+  assertHealthy();
 
   if (response && response.rawData.length >= 2) {
     const returnedId = (response.rawData[0] << 8) | response.rawData[1];
@@ -275,6 +289,7 @@ export async function putProjectArchive(
       buildSysExPutFileDataRequest(page, data.subarray(offset, offset + pageSize)),
       WRITE_TIMEOUT_MS,
     );
+    assertHealthy();
     page += 1;
   }
 
@@ -283,6 +298,7 @@ export async function putProjectArchive(
     buildSysExPutFileDataRequest(page, new Uint8Array()),
     WRITE_TIMEOUT_MS,
   );
+  assertHealthy();
   await initFileWriteSession();
 }
 

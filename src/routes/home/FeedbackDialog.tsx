@@ -45,7 +45,7 @@ function FeedbackDialog() {
 
   return (
     <Dialog isOpen={open} onClose={() => setOpen(false)}>
-      <div className="flex flex-col gap-4 min-w-150">
+      <div className="flex flex-col gap-4 min-w-0">
         <h3 className="text-lg font-semibold">Feedback / error report / feature request</h3>
         <p className="text-sm">
           If your project fails to export, or something looks wrong, please submit an error report
@@ -92,7 +92,7 @@ function FeedbackDialog() {
           </div>
         </form>
         {isError && (
-          <div className="my-4 bg-red-100/50 p-4 text-sm text-red-500 text-center">
+          <div className="my-4 p-4 text-sm text-error text-center">
             Failed to submit error report. Please try again.
           </div>
         )}

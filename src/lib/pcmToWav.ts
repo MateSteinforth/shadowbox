@@ -43,16 +43,3 @@ export function pcmToWavBlob(
 
   return new Blob([wavData], { type: 'audio/wav' });
 }
-
-export function pcmToWavArray(
-  pcmData: Uint8Array,
-  sampleRate: number = 44100,
-  bitDepth: number = 16,
-  channels: number = 1,
-): Uint8Array {
-  const header = createWavHeader(pcmData.length, sampleRate, channels, bitDepth);
-  const wavData = new Uint8Array(header.length + pcmData.length);
-  wavData.set(header, 0);
-  wavData.set(pcmData, header.length);
-  return wavData;
-}

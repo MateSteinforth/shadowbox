@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/react';
 import { useAtomValue } from 'jotai';
 import { useState } from 'preact/hooks';
 import { projectIdAtom } from '../atoms/project';
+import { withDevice } from '../lib/editor/deviceLock';
 import { trackEvent } from '../lib/ga';
 import { AbortError } from '../lib/utils';
 import {
@@ -83,7 +84,7 @@ function useExportProject() {
   const stemRecorder = useStemRecorder();
   const [abortController, setAbortController] = useState<AbortController | null>(null);
 
-  const startExport = async (
+  const runExport = async (
     params: ExporterParams & {
       format: ExportFormatId;
       recordGroupAudio?: boolean;
@@ -177,6 +178,9 @@ function useExportProject() {
       trackEvent('export_error');
     }
   };
+
+  const startExport = (params: Parameters<typeof runExport>[0]) =>
+    withDevice(() => runExport(params));
 
   const cancelExport = () => {
     if (abortController) {

@@ -26,7 +26,8 @@ const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputProps>(
     const id = props.id || label?.toLowerCase().replace(/\s+/g, '-');
     const inputClasses = twMerge(
       clsx(
-        'w-full px-3 py-2 border-1 border-black focus:outline-none focus:ring-0 bg-gray-50 placeholder:text-gray-400',
+        'w-full',
+        type === 'textarea' ? 'textarea' : 'input',
         disabled && 'opacity-50',
         className,
       ),
@@ -35,10 +36,7 @@ const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputProps>(
     return (
       <div className="flex flex-col gap-1">
         {label && (
-          <label
-            className={clsx('text-sm font-medium text-black', disabled && 'opacity-50')}
-            htmlFor={id}
-          >
+          <label className={clsx('text-sm font-medium', disabled && 'opacity-50')} htmlFor={id}>
             {label}
           </label>
         )}

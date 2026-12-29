@@ -2,7 +2,6 @@ import {
   TE_SYSEX_FILE_GET,
   TE_SYSEX_FILE_GET_TYPE_DATA,
   TE_SYSEX_FILE_GET_TYPE_INIT,
-  TE_SYSEX_FILE_INFO,
   TE_SYSEX_FILE_INIT,
   TE_SYSEX_FILE_LIST,
   TE_SYSEX_FILE_METADATA,
@@ -23,32 +22,6 @@ export function buildSysExFileInitRequest(maxResponseLength: number, flags: numb
   view.setUint32(2, maxResponseLength);
 
   return buffer;
-}
-
-export function buildSysExFileInfoRequest(fileId: number) {
-  const buffer = new Uint8Array(3);
-  const view = new DataView(buffer.buffer);
-
-  view.setUint8(0, TE_SYSEX_FILE_INFO);
-  view.setUint16(1, fileId);
-
-  return buffer;
-}
-
-export function parseFileInfoResponse(data: Uint8Array) {
-  const nodeId = (data[0] << 8) | data[1];
-  const parentId = (data[2] << 8) | data[3];
-  const flags = data[4];
-  const fileSize = (data[5] << 24) | (data[6] << 16) | (data[7] << 8) | data[8];
-  const fileName = parseNullTerminatedString(data, 9);
-
-  return {
-    nodeId,
-    parentId,
-    flags,
-    fileSize,
-    fileName,
-  };
 }
 
 export function buildSysExFileListRequest(page: number, nodeId: number) {

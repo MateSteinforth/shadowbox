@@ -1,0 +1,285 @@
+import clsx from 'clsx';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import Icon from '~/components/Icon';
+import useSamplePlayer from '~/hooks/useSamplePlayer';
+import { Waveform } from '~/lib/editor/samples';
+
+const ZOOM_LEVELS = [1, 2, 4, 8, 16, 32, 64];
+const HEIGHT = 160;
+const MIN_FRAMES = 64;
+
+type Handle = 'start' | 'end';
+
+type Range = {
+  start: number;
+  end: number;
+};
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function TrimEditor({
+  waveform,
+  sampleRate,
+  start,
+  end,
+  disabled,
+  onChange,
+}: {
+  waveform: Waveform;
+  sampleRate: number;
+  start: number;
+  end: number;
+  disabled: boolean;
+  onChange: (range: Range) => void;
+}) {
+  const [zoom, setZoom] = useState(0);
+  const [draft, setDraft] = useState<Range | null>(null);
+  const [activeHandle, setActiveHandle] = useState<Handle>('start');
+  const [width, setWidth] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const samples = waveform.peaks;
+  const { position, isPlaying, play, stop } = useSamplePlayer(waveform, sampleRate);
+  const range = draft ?? { start, end };
+  const frames = samples.length;
+  const minFrames = Math.min(MIN_FRAMES, frames);
+  const contentWidth = Math.max(1, width * ZOOM_LEVELS[zoom]);
+  const framesPerPixel = frames / contentWidth;
+
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) {
+      return;
+    }
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (element && width > 0) {
+      element.scrollLeft = range[activeHandle] / framesPerPixel - width / 2;
+      setScrollLeft(element.scrollLeft);
+    }
+  }, [zoom, width]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context || width === 0) {
+      return;
+    }
+
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = width * ratio;
+    canvas.height = HEIGHT * ratio;
+    context.scale(ratio, ratio);
+    context.fillStyle = getComputedStyle(canvas).color;
+
+    for (let x = 0; x < width; x++) {
+      const from = Math.floor((scrollLeft + x) * framesPerPixel);
+      const to = Math.min(
+        frames,
+        Math.max(from + 1, Math.floor((scrollLeft + x + 1) * framesPerPixel)),
+      );
+      const step = Math.max(1, Math.floor((to - from) / 200));
+      let low = 0;
+      let high = 0;
+      for (let i = from; i < to; i += step) {
+        low = Math.min(low, samples[i]);
+        high = Math.max(high, samples[i]);
+      }
+      const top = (HEIGHT / 2) * (1 - high);
+      context.fillRect(x, top, 1, Math.max(1, ((high - low) * HEIGHT) / 2));
+    }
+  }, [samples, width, scrollLeft, framesPerPixel]);
+
+  const moveHandle = (handle: Handle, frame: number): Range =>
+    handle === 'start'
+      ? { start: Math.round(clamp(frame, 0, range.end - minFrames)), end: range.end }
+      : { start: range.start, end: Math.round(clamp(frame, range.start + minFrames, frames)) };
+
+  const getFrame = (event: PointerEvent) => {
+    const element = scrollRef.current;
+    const left = element?.getBoundingClientRect().left ?? 0;
+    return (event.clientX - left + (element?.scrollLeft ?? 0)) * framesPerPixel;
+  };
+
+  const commit = (next: Range) => {
+    setDraft(null);
+    stop();
+    if (next.start !== start || next.end !== end) {
+      onChange(next);
+    }
+  };
+
+  const renderHandle = (handle: Handle) => (
+    <div
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={handle === 'start' ? 'Trim start' : 'Trim end'}
+      aria-valuemin={0}
+      aria-valuemax={frames}
+      aria-valuenow={range[handle]}
+      aria-disabled={disabled}
+      className={clsx(
+        'absolute inset-y-0 z-1 w-8 touch-none outline-offset-[-2px]',
+        handle === 'start' ? '' : '-translate-x-full',
+        disabled ? 'pointer-events-none' : 'cursor-ew-resize',
+      )}
+      style={{ left: range[handle] / framesPerPixel }}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setActiveHandle(handle);
+        setDraft(range);
+      }}
+      onPointerMove={(event) => {
+        if (draft) {
+          setDraft(moveHandle(handle, getFrame(event)));
+        }
+      }}
+      onPointerUp={() => {
+        if (draft) {
+          commit(draft);
+        }
+      }}
+      onPointerCancel={() => setDraft(null)}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+          return;
+        }
+        event.preventDefault();
+        const step = Math.max(1, Math.round(framesPerPixel)) * (event.shiftKey ? 10 : 1);
+        setActiveHandle(handle);
+        commit(moveHandle(handle, range[handle] + (event.key === 'ArrowLeft' ? -step : step)));
+      }}
+    >
+      <span
+        className={clsx(
+          'absolute inset-y-0 w-0.5 bg-primary',
+          handle === 'start' ? 'left-0' : 'right-0',
+        )}
+      />
+      <span
+        className={clsx(
+          'absolute top-1/2 flex h-10 w-4 -translate-y-1/2 items-center justify-center bg-primary text-primary-content',
+          handle === 'start' ? 'left-0 rounded-r-field' : 'right-0 rounded-l-field',
+        )}
+      >
+        <span className="h-4 w-0.5 bg-current" />
+      </span>
+    </div>
+  );
+
+  const renderTime = (handle: Handle, label: string) => (
+    <label className="flex items-center gap-2">
+      {label}
+      <input
+        type="number"
+        className="input input-sm w-24 tabular-nums"
+        min={0}
+        max={(frames / sampleRate).toFixed(3)}
+        step={0.001}
+        disabled={disabled}
+        value={(range[handle] / sampleRate).toFixed(3)}
+        onChange={(event) => {
+          const seconds = Number(event.currentTarget.value);
+          if (Number.isFinite(seconds) && event.currentTarget.value !== '') {
+            setActiveHandle(handle);
+            commit(moveHandle(handle, seconds * sampleRate));
+          }
+        }}
+      />
+      s
+    </label>
+  );
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        ref={scrollRef}
+        className="overflow-x-auto overflow-y-hidden rounded-field border border-base-300 bg-base-200"
+        onScroll={(event) => setScrollLeft(event.currentTarget.scrollLeft)}
+      >
+        <div className="relative" style={{ width: contentWidth, height: HEIGHT }}>
+          <canvas
+            ref={canvasRef}
+            className="sticky left-0 block text-base-content"
+            style={{ width, height: HEIGHT }}
+          />
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 bg-base-200/75"
+            style={{ width: range.start / framesPerPixel }}
+          />
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 bg-base-200/75"
+            style={{ width: Math.max(0, frames - range.end) / framesPerPixel }}
+          />
+          {position !== null && (
+            <div
+              className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
+              style={{ left: position / framesPerPixel }}
+            />
+          )}
+          {renderHandle('start')}
+          {renderHandle('end')}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <button
+          type="button"
+          className="btn btn-sm w-24"
+          onClick={() => (isPlaying ? stop() : play(range.start, range.end))}
+        >
+          <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
+          {isPlaying ? 'Stop' : 'Listen'}
+        </button>
+        {renderTime('start', 'Start')}
+        {renderTime('end', 'End')}
+        <span className="opacity-70 tabular-nums">
+          {((range.end - range.start) / sampleRate).toFixed(3)} s long
+        </span>
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={disabled || (start === 0 && end === frames)}
+            onClick={() => commit({ start: 0, end: frames })}
+          >
+            Reset
+          </button>
+          <div className="join">
+            <button
+              type="button"
+              className="btn btn-sm btn-square join-item"
+              aria-label="Zoom out"
+              disabled={zoom === 0}
+              onClick={() => setZoom(zoom - 1)}
+            >
+              <Icon name="minus" className="size-4" />
+            </button>
+            <span className="join-item flex items-center border-y border-base-300 bg-base-100 px-2">
+              Zoom
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm btn-square join-item"
+              aria-label="Zoom in"
+              disabled={zoom === ZOOM_LEVELS.length - 1}
+              onClick={() => setZoom(zoom + 1)}
+            >
+              <Icon name="plus" className="size-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default TrimEditor;

@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { StructuredData, updatePageStructuredData } from '~/lib/pageStructuredData';
 
-const SITE_URL = 'https://ep133-to-daw.cc';
+const SITE_URL = 'https://matesteinforth.github.io/shadowbox';
 
 interface PageMetaOptions {
   title: string;

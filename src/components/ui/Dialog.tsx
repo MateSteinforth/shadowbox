@@ -53,7 +53,7 @@ function Dialog({
     <dialog
       ref={dialogRef}
       className={clsx(
-        'shadow-lg backdrop:bg-black/40 fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border border-black outline-none overflow-visible max-sm:min-w-0 max-sm:max-w-[calc(100vw-2rem)]',
+        'fixed inset-0 m-auto h-fit w-[calc(100vw-1.5rem)] max-w-lg overflow-visible rounded-box bg-transparent text-base-content outline-none backdrop:bg-black/40',
         className,
       )}
       onCancel={handleCancel}
@@ -61,7 +61,7 @@ function Dialog({
     >
       <div
         className={clsx(
-          'bg-white p-4 rounded-md min-w-75 min-h-25 max-h-[95vh] overflow-y-auto max-sm:min-w-0 max-sm:max-h-[calc(100dvh-2rem)]',
+          'max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-box border border-base-300 bg-base-100 p-4 sm:p-6',
           containerClassName,
         )}
       >

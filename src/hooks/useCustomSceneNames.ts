@@ -30,17 +30,7 @@ function useCustomSceneNames(projectId: string) {
     }));
   }, [projectId, projectPrefix, setCustomSceneNamesByProject]);
 
-  const setHasCustomNames = useCallback(
-    (value: boolean) => {
-      setCustomSceneNamesByProject((prev) => ({
-        ...prev,
-        [projectId]: value,
-      }));
-    },
-    [projectId, setCustomSceneNamesByProject],
-  );
-
-  return { hasCustomNames, setHasCustomNames, syncCustomSceneNames };
+  return { hasCustomNames, syncCustomSceneNames };
 }
 
 export default useCustomSceneNames;

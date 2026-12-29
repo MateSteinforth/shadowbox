@@ -80,7 +80,7 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
             ))}
           </SelectField>
           {!scratchProjectId && passes.length > 0 && (
-            <p className="text-red-600">
+            <p className="text-error">
               Select a slot to export, or untick this option to export without audio.
             </p>
           )}

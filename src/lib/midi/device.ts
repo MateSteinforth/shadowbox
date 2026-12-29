@@ -329,9 +329,3 @@ export function disconnectDevice() {
   setDeviceOutputPort(null);
   deviceInitialized = false;
 }
-
-export function canInitializeDevice() {
-  return (
-    !pendingInitialization && !deviceInitialized && getDeviceInputPort() && getDeviceOutputPort()
-  );
-}
