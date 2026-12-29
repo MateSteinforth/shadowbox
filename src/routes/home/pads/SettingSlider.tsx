@@ -6,6 +6,7 @@ function SettingSlider({
   min,
   max,
   isMixed,
+  mixedLabel = 'Mixed',
   disabled,
   format = String,
   onChange,
@@ -15,6 +16,7 @@ function SettingSlider({
   min: number;
   max: number;
   isMixed: boolean;
+  mixedLabel?: string;
   disabled: boolean;
   format?: (value: number) => string;
   onChange: (value: number) => void;
@@ -33,14 +35,14 @@ function SettingSlider({
         value={draft ?? value}
         disabled={disabled}
         onInput={(event) => setDraft(Number(event.currentTarget.value))}
-        onChange={(event) => {
+        onChangeCapture={(event) => {
           const next = Number(event.currentTarget.value);
           setDraft(null);
           onChange(next);
         }}
       />
       <span className="w-14 shrink-0 text-right tabular-nums">
-        {isMixed && draft === null ? 'Mixed' : format(draft ?? value)}
+        {isMixed && draft === null ? mixedLabel : format(draft ?? value)}
       </span>
     </label>
   );

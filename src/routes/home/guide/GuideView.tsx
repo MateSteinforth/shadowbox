@@ -1,0 +1,88 @@
+import { useState } from 'preact/hooks';
+import { COMBO_SECTIONS, ComboSection, MANUAL_URL, SYSTEM_SECTIONS } from './combos';
+
+function filterSections(sections: ComboSection[], query: string) {
+  return sections
+    .map((section) => ({
+      ...section,
+      combos: section.combos.filter(({ keys, action }) =>
+        `${section.title} ${keys} ${action}`.toLowerCase().includes(query),
+      ),
+    }))
+    .filter(({ combos }) => combos.length > 0);
+}
+
+function Sections({ sections }: { sections: ComboSection[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+      {sections.map(({ title, path, combos }) => (
+        <section key={title} className="card border border-base-300 bg-base-100 p-3 md:p-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="font-semibold">{title}</h3>
+            <a
+              className="link text-sm"
+              href={`${MANUAL_URL}${path}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${title} in the manual`}
+            >
+              Manual
+            </a>
+          </div>
+          <dl className="divide-y divide-base-300 text-sm">
+            {combos.map(({ keys, action }) => (
+              <div key={`${keys}${action}`} className="grid grid-cols-[2fr_3fr] gap-3 py-1.5">
+                <dt className="font-medium">{keys}</dt>
+                <dd>{action}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function GuideView() {
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const combos = filterSections(COMBO_SECTIONS, query);
+  const codes = filterSections(SYSTEM_SECTIONS, query);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-xl font-semibold">Button combos</h1>
+        <input
+          type="search"
+          className="input input-sm w-52"
+          placeholder="Search"
+          aria-label="Search button combos"
+          value={search}
+          onInput={(event) => setSearch(event.currentTarget.value)}
+        />
+        <a className="btn btn-sm" href={MANUAL_URL} target="_blank" rel="noopener noreferrer">
+          Official EP-133 manual
+        </a>
+      </div>
+      <Sections sections={combos} />
+      {codes.length > 0 && (
+        <>
+          <div>
+            <h2 className="text-lg font-semibold">System codes</h2>
+            <p className="text-sm opacity-70">
+              Press SHIFT + ERASE, type the code, press ENTER. These settings belong to the device,
+              not to a project, so they cannot be changed from here.
+            </p>
+          </div>
+          <Sections sections={codes} />
+        </>
+      )}
+      {combos.length + codes.length === 0 && (
+        <p className="py-6 text-center text-sm opacity-70">Nothing found.</p>
+      )}
+    </div>
+  );
+}
+
+export default GuideView;

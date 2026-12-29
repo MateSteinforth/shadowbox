@@ -3,9 +3,11 @@ import {
   TE_SYSEX_FILE_FILE_TYPE_FILE,
   TE_SYSEX_FILE_INIT_FLAG_WRITE,
   TE_SYSEX_FILE_PUT_FLAGS_PROJECT,
+  TE_SYSEX_FILE_PUT_FLAGS_SOUND,
 } from './constants';
 import { sendSysexToDevice } from './device';
 import {
+  buildSysExDeleteFileRequest,
   buildSysExFileGetMetadataRequest,
   buildSysExFileInitRequest,
   buildSysExFileListRequest,
@@ -251,28 +253,23 @@ export function getPutPageSize(deviceChunkSize: number) {
   return available - Math.floor(available / 8);
 }
 
-export async function putProjectArchive(
+async function putFile(
   nodeId: number,
   parentId: number,
+  flags: number,
   fileName: string,
   data: Uint8Array,
-  assertHealthy: () => void = () => {},
+  onPage: (bytesWritten: number) => void,
 ) {
   const pageSize = getPutPageSize(await initFileWriteSession());
 
   const response = await sendSysexToDevice(
     TE_SYSEX_FILE,
-    buildSysExPutFileInitRequest(
-      nodeId,
-      parentId,
-      TE_SYSEX_FILE_PUT_FLAGS_PROJECT,
-      data.length,
-      fileName,
-    ),
+    buildSysExPutFileInitRequest(nodeId, parentId, flags, data.length, fileName),
     WRITE_TIMEOUT_MS,
   );
 
-  assertHealthy();
+  onPage(0);
 
   if (response && response.rawData.length >= 2) {
     const returnedId = (response.rawData[0] << 8) | response.rawData[1];
@@ -289,7 +286,7 @@ export async function putProjectArchive(
       buildSysExPutFileDataRequest(page, data.subarray(offset, offset + pageSize)),
       WRITE_TIMEOUT_MS,
     );
-    assertHealthy();
+    onPage(Math.min(data.length, offset + pageSize));
     page += 1;
   }
 
@@ -298,8 +295,65 @@ export async function putProjectArchive(
     buildSysExPutFileDataRequest(page, new Uint8Array()),
     WRITE_TIMEOUT_MS,
   );
-  assertHealthy();
+  onPage(data.length);
   await initFileWriteSession();
+}
+
+export function putProjectArchive(
+  nodeId: number,
+  parentId: number,
+  fileName: string,
+  data: Uint8Array,
+  assertHealthy: () => void = () => {},
+) {
+  return putFile(nodeId, parentId, TE_SYSEX_FILE_PUT_FLAGS_PROJECT, fileName, data, assertHealthy);
+}
+
+function getSoundPath(slot: number) {
+  return `/sounds/${String(slot).padStart(3, '0')}.pcm`;
+}
+
+export async function refreshSoundNodes() {
+  const folder = await getFileNodeByPath('/sounds');
+  if (!folder) {
+    throw new Error('The sample storage was not found on the device.');
+  }
+
+  for (const path in fileNodesCache) {
+    if (path.startsWith('/sounds/')) {
+      delete fileNodesCache[path];
+    }
+  }
+  await sendSysexToDevice(TE_SYSEX_FILE, buildSysExFileInitRequest(MAX_RESPONSE_LENGTH, 0));
+  await getFileListInternal(folder.nodeId, [], '/sounds');
+
+  return listSoundNodes();
+}
+
+export async function setSoundMetadata(slot: number, metadata: Record<string, string | number>) {
+  await sendSysexToDevice(TE_SYSEX_FILE, buildSysExFileSetMetadataRequest(slot, metadata));
+}
+
+export async function putSound(
+  slot: number,
+  data: Uint8Array,
+  metadata: Record<string, string | number>,
+  onPage: (bytesWritten: number) => void,
+) {
+  const folder = await getFileNodeByPath('/sounds');
+  if (!folder) {
+    throw new Error('The sample storage was not found on the device.');
+  }
+
+  const fileName = `${String(slot).padStart(3, '0')}.pcm`;
+  await putFile(slot, folder.nodeId, TE_SYSEX_FILE_PUT_FLAGS_SOUND, fileName, data, onPage);
+  await setSoundMetadata(slot, metadata);
+}
+
+export async function deleteSound(slot: number) {
+  await initFileWriteSession();
+  await sendSysexToDevice(TE_SYSEX_FILE, buildSysExDeleteFileRequest(slot), WRITE_TIMEOUT_MS);
+  delete fileNodesCache[getSoundPath(slot)];
 }
 
 export async function getActiveNode(nodeId: number) {

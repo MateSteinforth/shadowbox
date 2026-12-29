@@ -10,6 +10,12 @@ export function getFrameCount(sound: Sound) {
   return Math.floor(sound.fileNode.fileSize / BYTES_PER_SAMPLE / (sound.meta.channels || 1));
 }
 
+export function formatBytes(bytes: number) {
+  return bytes >= 1_000_000
+    ? `${(bytes / 1_000_000).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1_000))} KB`;
+}
+
 export function getSoundIdFromNode(node: TEFileNode) {
   return Number(node.fileName.slice(-7, -4));
 }

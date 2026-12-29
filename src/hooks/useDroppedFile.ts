@@ -1,4 +1,4 @@
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import JSZip from 'jszip';
 import type { DropTargetMonitor } from 'react-dnd';
 import { useDrop } from 'react-dnd';
@@ -10,10 +10,13 @@ import {
   droppedProjectFileAtom,
   unzippedBackupAtom,
 } from '~/atoms/droppedProjectFile';
+import { activeViewAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
+import { isAudioFile } from '~/lib/editor/kit';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import useDevice from './useDevice';
+import useKit from './useKit';
 
 export const DROPPED_FILE_ID = '10';
 
@@ -24,6 +27,9 @@ function useDroppedFile() {
   const [, setDroppedBackupFile] = useAtom(droppedBackupFileAtom);
   const [, setBackupSku] = useAtom(backupSkuAtom);
   const [, setBackupProjectIds] = useAtom(backupProjectIdsAtom);
+
+  const setActiveView = useSetAtom(activeViewAtom);
+  const { addFiles } = useKit();
 
   const openFile = async (file: File) => {
     const fileNameLower = file.name.toLowerCase();
@@ -44,7 +50,10 @@ function useDroppedFile() {
     }
 
     if (device && (fileNameLower.endsWith('.pak') || fileNameLower.endsWith('.ppak'))) {
-      showToast('Disconnect the device to use a .pak/.ppak backup file', 'error');
+      showToast(
+        'Use Restore on the Backups page, or disconnect the device to look inside the file',
+        'error',
+      );
       return;
     }
 
@@ -103,8 +112,16 @@ function useDroppedFile() {
     () => ({
       accept: [NativeTypes.FILE],
       drop: async (_item: unknown, monitor: DropTargetMonitor) => {
+        if (monitor.didDrop()) {
+          return;
+        }
         const item = monitor.getItem() as { files?: File[] };
         const file = item?.files?.[0];
+        if (file && isAudioFile(file)) {
+          setActiveView('kits');
+          await addFiles(item.files ?? [], null);
+          return;
+        }
         if (file) {
           await openFile(file);
         }
@@ -113,7 +130,15 @@ function useDroppedFile() {
         isOver: monitor.isOver(),
       }),
     }),
-    [device, setDroppedProjectFile, setProjectId, setBackupSku, setBackupProjectIds],
+    [
+      addFiles,
+      device,
+      setActiveView,
+      setDroppedProjectFile,
+      setProjectId,
+      setBackupSku,
+      setBackupProjectIds,
+    ],
   );
 
   return { dropRef, isOver, openFile };

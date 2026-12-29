@@ -9,10 +9,12 @@ import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useDroppedFile from '~/hooks/useDroppedFile';
 import useEditor from '~/hooks/useEditor';
 import useEditorSession from '~/hooks/useEditorSession';
+import useKitStorage from '~/hooks/useKitStorage';
 import { usePageMeta } from '~/hooks/usePageMeta';
 import FeedbackDialog from './FeedbackDialog';
 import RiddimDialog from './RiddimDialog';
 import EmptyState from './shell/EmptyState';
+import MobileDock from './shell/MobileDock';
 import SavingOverlay from './shell/SavingOverlay';
 import TopBar from './shell/TopBar';
 import { VIEWS } from './shell/views';
@@ -25,6 +27,7 @@ function Home() {
     path: '/',
   });
   useEditorSession();
+  useKitStorage();
   const [activeView, setActiveView] = useAtom(activeViewAtom);
   const { session, canEdit, savingStatus } = useEditor();
   const appState = useAppState();
@@ -41,14 +44,14 @@ function Home() {
       <OfflineInformer />
       <TopBar />
       <div className="flex min-h-0 flex-1">
-        <nav className="flex w-20 shrink-0 flex-col gap-1 border-r border-base-300 bg-base-100 p-2 max-md:hidden">
+        <nav className="flex w-20 shrink-0 flex-col gap-1 overflow-y-auto border-r border-base-300 bg-base-100 p-2 max-md:hidden">
           {VIEWS.map(({ id, label, icon }) => (
             <button
               type="button"
               key={id}
               aria-current={id === view.id ? 'page' : undefined}
               className={clsx(
-                'btn btn-ghost h-14 flex-col gap-1 px-0 text-xs font-medium',
+                'btn btn-ghost h-14 shrink-0 flex-col gap-1 px-0 text-xs font-medium',
                 id === view.id && 'btn-active text-primary',
               )}
               onClick={() => setActiveView(id)}
@@ -73,20 +76,7 @@ function Home() {
           )}
         </main>
       </div>
-      <nav className="dock dock-sm static border-t border-base-300 md:hidden">
-        {VIEWS.map(({ id, label, icon }) => (
-          <button
-            type="button"
-            key={id}
-            aria-current={id === view.id ? 'page' : undefined}
-            className={clsx(id === view.id && 'dock-active text-primary')}
-            onClick={() => setActiveView(id)}
-          >
-            <Icon name={icon} />
-            <span className="dock-label">{label}</span>
-          </button>
-        ))}
-      </nav>
+      <MobileDock activeView={view.id} onChange={setActiveView} />
 
       <SavingOverlay />
       <FeedbackDialog />

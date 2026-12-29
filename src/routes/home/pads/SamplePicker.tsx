@@ -1,8 +1,9 @@
-import { useAtom, useSetAtom } from 'jotai';
-import { useEffect, useState } from 'preact/hooks';
-import { assignedSoundsAtom, soundLibraryAtom } from '~/atoms/editor';
+import { useSetAtom } from 'jotai';
+import { useState } from 'preact/hooks';
+import { assignedSoundsAtom } from '~/atoms/editor';
 import Dialog from '~/components/ui/Dialog';
-import { getSoundIdFromNode, listSamples, loadSound } from '~/lib/editor/samples';
+import useSoundLibrary from '~/hooks/useSoundLibrary';
+import { getSoundIdFromNode, loadSound } from '~/lib/editor/samples';
 import { TEFileNode } from '~/lib/midi/types';
 import { showToast } from '~/lib/toast';
 import { Sound } from '~/types/types';
@@ -16,46 +17,11 @@ function SamplePicker({
   onPick: (sound: Sound) => void;
   onClose: () => void;
 }) {
-  const [nodes, setNodes] = useState<TEFileNode[] | null>(null);
-  const [library, setLibrary] = useAtom(soundLibraryAtom);
+  const { nodes, library, loadedCount, error } = useSoundLibrary({ shouldLoadNames: true });
   const setAssignedSounds = useSetAtom(assignedSoundsAtom);
   const [search, setSearch] = useState('');
-  const [error, setError] = useState<string | null>(null);
 
-  const getSound = (id: number) => knownSounds.get(id) ?? library[id];
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    const load = async () => {
-      try {
-        const list = await listSamples();
-        if (isCancelled) {
-          return;
-        }
-        setNodes(list);
-
-        for (const node of list) {
-          if (isCancelled) {
-            return;
-          }
-          if (!getSound(getSoundIdFromNode(node))) {
-            const sound = await loadSound(node);
-            setLibrary((current) => ({ ...current, [sound.id]: sound }));
-          }
-        }
-      } catch (err) {
-        if (!isCancelled) {
-          setError(err instanceof Error ? err.message : String(err));
-        }
-      }
-    };
-    load();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, []);
+  const getSound = (id: number) => library[id] ?? knownSounds.get(id);
 
   const handlePick = async (node: TEFileNode) => {
     try {
@@ -72,7 +38,6 @@ function SamplePicker({
     const id = getSoundIdFromNode(node);
     return !query || `${id} ${getSound(id)?.meta.name ?? ''}`.toLowerCase().includes(query);
   });
-  const loadedCount = (nodes ?? []).filter((node) => getSound(getSoundIdFromNode(node))).length;
 
   return (
     <Dialog isOpen={true} onClose={onClose}>

@@ -1,5 +1,6 @@
 import { atom } from 'jotai';
 import { EditorBase, EditorDoc } from '~/lib/editor/doc';
+import { EMPTY_KIT, Kit } from '~/lib/editor/kit';
 import { Group, Sound } from '~/types/types';
 
 export type EditorSession = {
@@ -23,8 +24,12 @@ export type PadSelection = {
 
 export const editorSessionAtom = atom<EditorSession | null>(null);
 export const savingStatusAtom = atom<string | null>(null);
+export const cancelSavingAtom = atom<{ cancel: () => void } | null>(null);
 export const assignedSoundsAtom = atom<Record<number, Sound>>({});
 export const soundLibraryAtom = atom<Record<number, Sound>>({});
 export const activeViewAtom = atom<string>('arrange');
 export const patternSelectionAtom = atom<PatternSelection>({ group: 'a', index: 1, scene: 1 });
 export const padSelectionAtom = atom<PadSelection>({ group: 'a', pads: [0] });
+export const kitAtom = atom<Kit>(EMPTY_KIT);
+export const kitSelectionAtom = atom<number>(0);
+export const kitGroupAtom = atom<Group>('a');

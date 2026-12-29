@@ -16,6 +16,7 @@ import { isSameArchive } from './doc';
 const PREFLIGHT_MS = 1_200;
 const SWITCH_MS = 500;
 const SETTLE_MS = 3_000;
+const PROJECT_COUNT = 9;
 
 export type WriteOptions = {
   projectId: number;
@@ -143,4 +144,33 @@ async function runWrite({ projectId, data, expected, onProgress }: WriteOptions)
 
 export function writeProject(options: WriteOptions) {
   return withDevice(() => runWrite(options));
+}
+
+async function runLoad(projectId: number) {
+  const monitor = createDeviceMonitor();
+  try {
+    const rootId = await findNode('/projects');
+    await setActiveNode(rootId, await findNode(`/projects/${getProjectName(projectId)}`));
+    await wait(SWITCH_MS);
+    monitor.assertHealthy();
+  } finally {
+    monitor.dispose();
+  }
+}
+
+export function loadProjectOnDevice(projectId: number) {
+  return withDevice(() => runLoad(projectId));
+}
+
+export function getActiveProject() {
+  return withDevice(async () => {
+    const active = await getActiveNode(await findNode('/projects'));
+    for (let projectId = 1; projectId <= PROJECT_COUNT; projectId++) {
+      const node = await getFileNodeByPath(`/projects/${getProjectName(projectId)}`);
+      if (node && node.nodeId === active) {
+        return projectId;
+      }
+    }
+    return null;
+  });
 }

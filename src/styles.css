@@ -85,7 +85,8 @@
     [class*="btn-primary"],
     [class*="btn-neutral"],
     [class*="btn-ghost"],
-    [class*="btn-outline"]
+    [class*="btn-outline"],
+    [class*="btn-error"]
   ):not(:disabled) {
   background-color: var(--color-base-100);
   border-color: var(--color-base-300);
@@ -95,7 +96,8 @@
     [class*="btn-primary"],
     [class*="btn-neutral"],
     [class*="btn-ghost"],
-    [class*="btn-outline"]
+    [class*="btn-outline"],
+    [class*="btn-error"]
   ):not(:disabled):hover {
   background-color: var(--color-base-200);
 }

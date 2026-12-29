@@ -25,6 +25,7 @@ function TrimEditor({
   start,
   end,
   disabled,
+  playRequest = 0,
   onChange,
 }: {
   waveform: Waveform;
@@ -32,6 +33,7 @@ function TrimEditor({
   start: number;
   end: number;
   disabled: boolean;
+  playRequest?: number;
   onChange: (range: Range) => void;
 }) {
   const [zoom, setZoom] = useState(0);
@@ -42,12 +44,18 @@ function TrimEditor({
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const samples = waveform.peaks;
-  const { position, isPlaying, play, stop } = useSamplePlayer(waveform, sampleRate);
+  const { position, isPlaying, play, stop } = useSamplePlayer();
   const range = draft ?? { start, end };
   const frames = samples.length;
   const minFrames = Math.min(MIN_FRAMES, frames);
   const contentWidth = Math.max(1, width * ZOOM_LEVELS[zoom]);
   const framesPerPixel = frames / contentWidth;
+
+  useEffect(() => {
+    if (playRequest > 0) {
+      play(waveform, sampleRate, start, end);
+    }
+  }, [playRequest]);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -234,7 +242,7 @@ function TrimEditor({
         <button
           type="button"
           className="btn btn-sm w-24"
-          onClick={() => (isPlaying ? stop() : play(range.start, range.end))}
+          onClick={() => (isPlaying ? stop() : play(waveform, sampleRate, range.start, range.end))}
         >
           <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
           {isPlaying ? 'Stop' : 'Listen'}

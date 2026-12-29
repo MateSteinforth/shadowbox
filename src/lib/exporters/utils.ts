@@ -33,7 +33,7 @@ const COLORS = [
   '#79B2B2',
 ];
 
-function extractPcmFromWav(wavData: Uint8Array): Uint8Array {
+export function extractPcmFromWav(wavData: Uint8Array): Uint8Array {
   const view = new DataView(wavData.buffer, wavData.byteOffset, wavData.byteLength);
 
   const riff = String.fromCharCode(wavData[0], wavData[1], wavData[2], wavData[3]);

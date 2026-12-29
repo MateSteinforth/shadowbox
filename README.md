@@ -16,9 +16,18 @@ Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup 
 - **Patterns:** add, move, resize and delete notes, change velocity, pitch and length, with a piano roll per pad
 - **Pads:** trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch
 - **Mute group:** choose which pads cut each other off
-- **Backups:** every save keeps a copy of the previous version, which you can restore or download
+- **Mixer:** project tempo, 12 fader settings per group, master effect, output compressor and sidechain
+- **Play:** play the pads or a keyboard over USB, start and stop, tap tempo, and move the effect X/Y live
+- **Kits:** drop your own audio files onto 12 pads, trim them and send them to the sample slots and pads of a group
+- **Samples on device:** listen to, download and delete samples, and find the ones no project uses
+- **Backups:** every save keeps a copy of the previous version, which you can restore or download. Save or restore the whole device, with samples, as a `.pak` file
+- **Guide:** button combos and system codes, with links to the official manual
 
-Nothing is written to the device until you press Save. The app then checks the project, stores a backup, writes it and reads it back to compare. The project format is reverse engineered, so make a full backup with the EP Sample Tool first.
+Projects are only written when you press Save. The app then checks the project, stores a backup, writes it and reads it back to compare.
+
+Samples are written when you press Send and deleted when you confirm Delete. Overwriting or deleting always shows a warning first, with the projects that use the sample. It cannot be undone, and the automatic backups contain projects but not samples. Use "Back up everything" on the Backups page first.
+
+The project format is reverse engineered, so make a full backup with the EP Sample Tool first.
 
 It works in browsers with WebMIDI, such as Chrome and Edge on a computer and Chrome on Android. It does not work on iPhones and iPads.
 

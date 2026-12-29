@@ -1,4 +1,5 @@
 import {
+  TE_SYSEX_FILE_DELETE,
   TE_SYSEX_FILE_GET,
   TE_SYSEX_FILE_GET_TYPE_DATA,
   TE_SYSEX_FILE_GET_TYPE_INIT,
@@ -194,4 +195,8 @@ export function buildSysExPutFileDataRequest(page: number, data: Uint8Array) {
   buffer.set(data, 4);
 
   return buffer;
+}
+
+export function buildSysExDeleteFileRequest(fileId: number) {
+  return new Uint8Array([TE_SYSEX_FILE_DELETE, fileId >> 8, fileId & 0xff]);
 }

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'preact/hooks';
 import {
@@ -5,19 +6,32 @@ import {
   editorSessionAtom,
   padSelectionAtom,
   patternSelectionAtom,
+  soundLibraryAtom,
 } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import { getPatternIndexes, loadEditorBase } from '~/lib/editor/doc';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
+import useDevice from './useDevice';
 import useProject from './useProject';
+import { SOUND_NODES_KEY } from './useSoundLibrary';
 
 function useEditorSession() {
   const projectId = useAtomValue(projectIdAtom);
   const { data } = useProject(projectId);
+  const { device } = useDevice();
+  const queryClient = useQueryClient();
   const setSession = useSetAtom(editorSessionAtom);
   const setAssignedSounds = useSetAtom(assignedSoundsAtom);
   const projectFile = data?.projectFile;
+
+  useEffect(() => {
+    if (!device) {
+      store.set(soundLibraryAtom, {});
+      queryClient.removeQueries({ queryKey: SOUND_NODES_KEY });
+      queryClient.removeQueries({ queryKey: ['waveform'] });
+    }
+  }, [device]);
 
   useEffect(() => {
     let isCancelled = false;

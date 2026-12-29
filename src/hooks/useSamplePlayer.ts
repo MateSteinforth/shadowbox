@@ -8,7 +8,7 @@ type Playback = {
   to: number;
 };
 
-function useSamplePlayer(waveform: Waveform, sampleRate: number) {
+function useSamplePlayer() {
   const [position, setPosition] = useState<number | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
   const playbackRef = useRef<Playback | null>(null);
@@ -25,7 +25,7 @@ function useSamplePlayer(waveform: Waveform, sampleRate: number) {
     setPosition(null);
   }, []);
 
-  const play = async (from: number, to: number) => {
+  const play = async (waveform: Waveform, sampleRate: number, from: number, to: number) => {
     stop();
     const context = contextRef.current ?? new AudioContext();
     contextRef.current = context;

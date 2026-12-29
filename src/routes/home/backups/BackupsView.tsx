@@ -16,6 +16,7 @@ import {
 import { writeProject } from '~/lib/editor/save';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
+import FullBackupSection from './FullBackupSection';
 
 function BackupsView() {
   const queryClient = useQueryClient();
@@ -68,8 +69,10 @@ function BackupsView() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <h1 className="text-xl font-semibold">Backups</h1>
+      <FullBackupSection />
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">Backups</h1>
+        <h2 className="mr-auto font-semibold">Projects</h2>
         {session && canEdit && (
           <button
             type="button"

@@ -1,0 +1,108 @@
+import { Group } from '~/types/types';
+import { GROUPS } from '../constants';
+import { getDeviceOutputPort } from './device';
+
+const NOTE_OFF = 0x80;
+const NOTE_ON = 0x90;
+const CONTROL_CHANGE = 0xb0;
+const CLOCK = 0xf8;
+const START = 0xfa;
+const STOP = 0xfc;
+const CLOCKS_PER_QUARTER = 24;
+const PREROLL_CLOCKS = 12;
+const TICK_MS = 25;
+const LOOKAHEAD_MS = 120;
+const HIDDEN_LOOKAHEAD_MS = 1_800;
+const FIRST_NOTE = 36;
+const PADS_PER_GROUP = 12;
+const NOTE_OFFSETS = [9, 10, 11, 6, 7, 8, 3, 4, 5, 0, 1, 2];
+
+export const CONTROLS = {
+  VIBRATO: 1,
+  EFFECT_X: 12,
+  EFFECT_Y: 13,
+  SUSTAIN: 64,
+};
+
+export function getPadNote(group: Group, pad: number) {
+  const groupIndex = GROUPS.findIndex(({ id }) => id === group);
+  return FIRST_NOTE + groupIndex * PADS_PER_GROUP + NOTE_OFFSETS[pad];
+}
+
+export function sendNoteOn(note: number, velocity: number) {
+  getDeviceOutputPort()?.send([NOTE_ON, note, velocity]);
+}
+
+export function sendNoteOff(note: number) {
+  getDeviceOutputPort()?.send([NOTE_OFF, note, 0]);
+}
+
+export function sendControl(control: number, value: number) {
+  getDeviceOutputPort()?.send([CONTROL_CHANGE, control, value]);
+}
+
+export function createTransport(initialBpm: number) {
+  let bpm = initialBpm;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let nextClockAt = 0;
+  let clocksUntilStart: number | null = null;
+
+  const tick = () => {
+    const output = getDeviceOutputPort();
+    if (!output) {
+      return;
+    }
+
+    const now = performance.now();
+    const horizon = now + (document.hidden ? HIDDEN_LOOKAHEAD_MS : LOOKAHEAD_MS);
+    const interval = 60_000 / (bpm * CLOCKS_PER_QUARTER);
+    if (nextClockAt < now - LOOKAHEAD_MS) {
+      nextClockAt = now;
+    }
+
+    while (nextClockAt < horizon) {
+      if (clocksUntilStart === 0) {
+        output.send([START], nextClockAt);
+        clocksUntilStart = null;
+      } else if (clocksUntilStart !== null) {
+        clocksUntilStart -= 1;
+      }
+      output.send([CLOCK], nextClockAt);
+      nextClockAt += interval;
+    }
+  };
+
+  const stop = () => {
+    clocksUntilStart = null;
+    getDeviceOutputPort()?.send([STOP], Math.max(performance.now(), nextClockAt));
+  };
+
+  return {
+    setBpm: (value: number) => {
+      bpm = value;
+    },
+    start: () => {
+      if (timer === null) {
+        clocksUntilStart = PREROLL_CLOCKS;
+        nextClockAt = performance.now();
+        timer = setInterval(tick, TICK_MS);
+        document.addEventListener('visibilitychange', tick);
+      } else {
+        clocksUntilStart = 0;
+      }
+      tick();
+    },
+    stop,
+    dispose: () => {
+      if (timer === null) {
+        return;
+      }
+      stop();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      timer = null;
+    },
+  };
+}
+
+export type Transport = ReturnType<typeof createTransport>;

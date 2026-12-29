@@ -3,6 +3,7 @@ import { Link } from 'wouter-preact';
 import { feedbackDialogAtom } from '~/atoms/feedbackDialog';
 import { BASE_URL, HAS_FEEDBACK, SOURCE_URL } from '~/lib/constants';
 import Donate from '../Donate';
+import Inspirations from './Inspirations';
 
 function AboutView() {
   const openFeedback = useSetAtom(feedbackDialogAtom);
@@ -34,6 +35,7 @@ function AboutView() {
         )}{' '}
         and comes without any warranty.
       </p>
+      <Inspirations />
       <div className="flex flex-wrap gap-2">
         <Link href="/faq" className="btn btn-sm">
           FAQ

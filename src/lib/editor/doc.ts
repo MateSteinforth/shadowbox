@@ -19,6 +19,12 @@ import {
   PatternDoc,
   TICKS_PER_QUARTER,
 } from './patterns';
+import {
+  isEffectsFile,
+  isSettingsFile,
+  validateEffects,
+  validateSettings,
+} from './projectSettings';
 import { getScene, getSceneCount, getSong, SCENES_SIZE } from './scenes';
 
 export type EditorDoc = {
@@ -26,6 +32,8 @@ export type EditorDoc = {
   patterns: Record<string, PatternDoc>;
   scenes: Uint8Array | null;
   sceneCount: number;
+  settings: Uint8Array | null;
+  effects: Uint8Array | null;
 };
 
 export type EditorBase = {
@@ -44,7 +52,14 @@ export function getTicksPerBar({ numerator, denominator }: TimeSignature) {
 
 export function loadEditorBase(bytes: Uint8Array): EditorBase {
   const archive = parseArchive(bytes);
-  const doc: EditorDoc = { pads: {}, patterns: {}, scenes: null, sceneCount: 0 };
+  const doc: EditorDoc = {
+    pads: {},
+    patterns: {},
+    scenes: null,
+    sceneCount: 0,
+    settings: null,
+    effects: null,
+  };
   let hasUnknownPatterns = false;
 
   for (const entry of archive.entries) {
@@ -64,6 +79,10 @@ export function loadEditorBase(bytes: Uint8Array): EditorBase {
       }
     } else if (entry.name === 'scenes' && data.length === SCENES_SIZE) {
       doc.scenes = data;
+    } else if (isSettingsFile(entry.name, data)) {
+      doc.settings = data;
+    } else if (isEffectsFile(entry.name, data)) {
+      doc.effects = data;
     }
   }
 
@@ -134,6 +153,12 @@ export function buildArchive(base: EditorBase, doc: EditorDoc) {
 
   if (doc.scenes && doc.scenes !== base.doc.scenes) {
     archive = replaceEntry(archive, 'scenes', doc.scenes);
+  }
+  if (doc.settings && doc.settings !== base.doc.settings) {
+    archive = replaceEntry(archive, 'settings', doc.settings);
+  }
+  if (doc.effects && doc.effects !== base.doc.effects) {
+    archive = replaceEntry(archive, 'fx_settings', doc.effects);
   }
 
   return serializeArchive(archive);
@@ -258,6 +283,25 @@ function validateScenes(base: EditorBase, next: EditorBase) {
   return problems;
 }
 
+function validateProjectSettings(base: EditorBase, next: EditorBase) {
+  const problems: string[] = [];
+  if (base.doc.settings) {
+    problems.push(
+      ...(next.doc.settings
+        ? validateSettings(base.doc.settings, next.doc.settings)
+        : ['The project settings are missing.']),
+    );
+  }
+  if (base.doc.effects) {
+    problems.push(
+      ...(next.doc.effects
+        ? validateEffects(base.doc.effects, next.doc.effects)
+        : ['The effect settings are missing.']),
+    );
+  }
+  return problems;
+}
+
 export function validateArchive(base: EditorBase, bytes: Uint8Array, sceneCount: number): string[] {
   const loaded = loadEditorBase(bytes);
   const next = { ...loaded, doc: { ...loaded.doc, sceneCount } };
@@ -265,6 +309,7 @@ export function validateArchive(base: EditorBase, bytes: Uint8Array, sceneCount:
     ...validatePads(base, next),
     ...validatePatterns(base, next),
     ...validateScenes(base, next),
+    ...validateProjectSettings(base, next),
   ];
   const nextEntries = new Map(next.archive.entries.map((entry) => [entry.name, entry]));
 
@@ -277,7 +322,9 @@ export function validateArchive(base: EditorBase, bytes: Uint8Array, sceneCount:
     const isEditable =
       !!base.doc.pads[entry.name] ||
       !!base.doc.patterns[entry.name] ||
-      (entry.name === 'scenes' && !!base.doc.scenes);
+      (entry.name === 'scenes' && !!base.doc.scenes) ||
+      (entry.name === 'settings' && !!base.doc.settings) ||
+      (entry.name === 'fx_settings' && !!base.doc.effects);
     if (!isEditable && !(isSame(entry.header, other.header) && isSame(entry.body, other.body))) {
       problems.push(`${entry.name} must not change.`);
     }
