@@ -1,9 +1,8 @@
-import clsx from 'clsx';
 import { useAtom, useAtomValue } from 'jotai';
 import { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { Link } from 'wouter-preact';
-import { exportBusyAtom } from '~/atoms/editor';
+import { deviceBusyAtom, exportBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import Icon from '~/components/Icon';
 import Logo from '~/components/Logo';
@@ -12,22 +11,25 @@ import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useEditor from '~/hooks/useEditor';
 import useProject from '~/hooks/useProject';
 import useProjectsList from '~/hooks/useProjectsList';
+import { discardChanges } from '~/lib/editor/send';
 import { PATHS } from '~/lib/paths';
+import SendButton from './SendButton';
 import TransportBar from './TransportBar';
 
-const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
+const DISCARD_MESSAGE = 'Some changes are not on the device yet. Discard them?';
 
 function TopBar() {
   const [projectId, setProjectId] = useAtom(projectIdAtom);
   const { refetch } = useProject(projectId);
   const appState = useAppState();
   const projects = useProjectsList();
-  const { isDirty, canEdit, canUndo, canRedo, undo, redo, save, savingStatus } = useEditor();
+  const { isDirty, canUndo, canRedo, undo, redo } = useEditor();
+  const deviceBusy = useAtomValue(deviceBusyAtom);
   const isExportBusy = useAtomValue(exportBusyAtom);
-  const isLocked = !!savingStatus || isExportBusy;
+  const isLocked = !!deviceBusy || isExportBusy;
 
   useEffect(() => {
-    if (!isDirty && !savingStatus) {
+    if (!isDirty && !deviceBusy) {
       return;
     }
 
@@ -35,7 +37,7 @@ function TopBar() {
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty, savingStatus]);
+  }, [isDirty, deviceBusy]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -101,6 +103,7 @@ function TopBar() {
         disabled={!appState.includes(APP_STATES.CAN_RELOAD_PROJECT) || isLocked}
         onClick={() => {
           if (confirmDiscard()) {
+            discardChanges();
             refetch();
           }
         }}
@@ -131,15 +134,7 @@ function TopBar() {
         >
           <Icon name="redo" />
         </button>
-        <button
-          type="button"
-          className={clsx('btn btn-sm', isDirty && 'btn-primary')}
-          disabled={!isDirty || !canEdit}
-          onClick={save}
-        >
-          <Icon name="save" className="size-4" />
-          Save
-        </button>
+        <SendButton />
       </div>
     </header>
   );

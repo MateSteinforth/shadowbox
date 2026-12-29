@@ -1,7 +1,7 @@
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { exportBusyAtom, savingStatusAtom } from '~/atoms/editor';
+import { exportBusyAtom, savingStatusAtom, sendStatusAtom, transportAtom } from '~/atoms/editor';
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
@@ -14,6 +14,7 @@ const DEFAULT_BPM = 120;
 const TAP_RESET_MS = 60_000 / MIN_BPM + 500;
 const MAX_TAPS = 8;
 const SILENCE_MS = 4_000;
+const RESUME_MS = 3_000;
 const CLOCK_HINT =
   'Play and tempo only work when the device follows the MIDI clock: press SHIFT + ERASE, type 101, press ENTER. Type 100 to switch it off again.';
 
@@ -25,17 +26,20 @@ function TransportBar() {
   const isExportBusy = useAtomValue(exportBusyAtom);
   const projectBpm = doc?.settings ? getBpm(doc.settings) : null;
   const [customBpm, setCustomBpm] = useState<number | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playingTransport, setPlayingTransport] = useAtom(transportAtom);
+  const isPlaying = !!playingTransport;
+  const sendStatus = useAtomValue(sendStatusAtom);
+  const wasPlayingRef = useRef(false);
   const transportRef = useRef<Transport | null>(null);
   const tapsRef = useRef<number[]>([]);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const disabled = !device || isSaving || isExportBusy;
+  const disabled = !device || isSaving || isExportBusy || !!sendStatus;
   const bpm = customBpm ?? projectBpm ?? DEFAULT_BPM;
 
   const dispose = () => {
     transportRef.current?.dispose();
     transportRef.current = null;
-    setIsPlaying(false);
+    setPlayingTransport(null);
   };
 
   useEffect(
@@ -48,8 +52,17 @@ function TransportBar() {
 
   useEffect(() => {
     if (disabled) {
+      wasPlayingRef.current = isPlaying && !!sendStatus;
       dispose();
+      return;
     }
+    if (!wasPlayingRef.current) {
+      return;
+    }
+    wasPlayingRef.current = false;
+    const timer = setTimeout(() => startRef.current(), RESUME_MS);
+
+    return () => clearTimeout(timer);
   }, [disabled]);
 
   useEffect(() => {
@@ -89,15 +102,21 @@ function TransportBar() {
   const changeBpmRef = useRef(changeBpm);
   changeBpmRef.current = changeBpm;
 
+  const start = () => {
+    transportRef.current ??= createTransport(bpm);
+    transportRef.current.start();
+    setPlayingTransport(transportRef.current);
+  };
+  const startRef = useRef(start);
+  startRef.current = start;
+
   const toggle = () => {
     if (isPlaying) {
       transportRef.current?.stop();
-      setIsPlaying(false);
+      setPlayingTransport(null);
       return;
     }
-    transportRef.current ??= createTransport(bpm);
-    transportRef.current.start();
-    setIsPlaying(true);
+    start();
   };
 
   const handleTap = () => {

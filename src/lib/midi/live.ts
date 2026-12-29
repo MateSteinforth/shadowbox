@@ -9,6 +9,7 @@ const CLOCK = 0xf8;
 const START = 0xfa;
 const STOP = 0xfc;
 const CLOCKS_PER_QUARTER = 24;
+const TICKS_PER_CLOCK = 4;
 const PREROLL_CLOCKS = 12;
 const TICK_MS = 25;
 const LOOKAHEAD_MS = 120;
@@ -42,8 +43,12 @@ export function getPadFromNote(note: number) {
   return { group: group.id, pad: NOTE_OFFSETS.indexOf(index % PADS_PER_GROUP) };
 }
 
+export function getMsSinceLastSentNote() {
+  return performance.now() - lastNoteSentAt;
+}
+
 export function wasNoteJustSent() {
-  return performance.now() - lastNoteSentAt < OWN_NOTE_MS;
+  return getMsSinceLastSentNote() < OWN_NOTE_MS;
 }
 
 export function sendNoteOn(note: number, velocity: number) {
@@ -64,6 +69,7 @@ export function createTransport(initialBpm: number) {
   let timer: ReturnType<typeof setInterval> | null = null;
   let nextClockAt = 0;
   let clocksUntilStart: number | null = null;
+  let clocksPlayed: number | null = null;
 
   const tick = () => {
     const output = getDeviceOutputPort();
@@ -82,16 +88,21 @@ export function createTransport(initialBpm: number) {
       if (clocksUntilStart === 0) {
         output.send([START], nextClockAt);
         clocksUntilStart = null;
+        clocksPlayed = 0;
       } else if (clocksUntilStart !== null) {
         clocksUntilStart -= 1;
       }
       output.send([CLOCK], nextClockAt);
       nextClockAt += interval;
+      if (clocksPlayed !== null) {
+        clocksPlayed += 1;
+      }
     }
   };
 
   const stop = () => {
     clocksUntilStart = null;
+    clocksPlayed = null;
     getDeviceOutputPort()?.send([STOP], Math.max(performance.now(), nextClockAt));
   };
 
@@ -111,6 +122,14 @@ export function createTransport(initialBpm: number) {
       tick();
     },
     stop,
+    getTicks: () => {
+      if (clocksPlayed === null) {
+        return null;
+      }
+      const interval = 60_000 / (bpm * CLOCKS_PER_QUARTER);
+      const clocks = clocksPlayed - (nextClockAt - performance.now()) / interval;
+      return Math.max(0, clocks * TICKS_PER_CLOCK);
+    },
     dispose: () => {
       if (timer === null) {
         return;

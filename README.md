@@ -12,8 +12,8 @@ Edit your EP-133 projects in the browser and export them to your DAW.
 
 Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup files, can be viewed and exported.
 
-- **Transport:** start and stop the project and set or tap the tempo from every page
-- **Pads:** the pad and group you press on the device light up and are selected here. Tapping a pad plays it on the device, or in the browser while it has unsaved changes
+- **Transport:** start and stop the project and set or tap the tempo from every page. A line shows the playing position in patterns, scenes and the song
+- **Pads:** the pad and group you press on the device light up and are selected here, and choosing a group here selects it on the device. Tapping a pad plays it on the device, or in the browser while its changes are not sent yet
   - **Edit:** drop audio files onto pads, trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch, and choose which pads mute each other
   - **Play:** play the pads or a keyboard over USB, play whole chords with one key, and move the effect X/Y live
   - **Kits:** drop your own audio files onto 12 pads, trim them, slice a loop across the pads at its hits or in equal parts, normalize, tune all samples to the same root note, and send them to the sample slots and pads of a group
@@ -22,10 +22,10 @@ Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup 
 - **Patterns:** add and delete notes with a click, move, resize and duplicate them alone or as a selection, change velocity, pitch and length, with a piano roll per pad
 - **Mixer:** channel strips with 12 fader settings per group, master effect, compressor and sidechain
 - **Export:** see [below](#export)
-- **Backups:** every save keeps a copy of the previous version, which you can restore or download. Back up any single project, or save and restore the whole device, with samples, as a `.pak` file
+- **Backups:** the previous version is kept before changes are sent, which you can restore or download. Back up any single project, or save and restore the whole device, with samples, as a `.pak` file
 - **Guide:** button combos and system codes, with links to the official manual
 
-Projects are only written when you press Save. The app then checks the project, stores a backup, writes it and reads it back to compare.
+Changes are sent to the device automatically, a moment after you make them, and wait while it is playing. The app checks the project, stores a backup, writes it and reads it back to compare. Undo also works for changes that were already sent.
 
 Samples are written when you press Send and deleted when you confirm Delete. Overwriting or deleting always shows a warning first, with the projects that use the sample. It cannot be undone, and the automatic backups contain projects but not samples. Use "Back up everything" on the Backups page first.
 

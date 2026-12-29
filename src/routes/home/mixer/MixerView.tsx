@@ -1,4 +1,6 @@
+import { useAtomValue } from 'jotai';
 import { useState } from 'preact/hooks';
+import { transportAtom } from '~/atoms/editor';
 import useEditor from '~/hooks/useEditor';
 import { GROUPS } from '~/lib/constants';
 import EffectStrips from './EffectStrips';
@@ -7,6 +9,7 @@ import SidechainSection from './SidechainSection';
 
 function MixerView() {
   const [isExpanded, setIsExpanded] = useState(false);
+  const isPlaying = !!useAtomValue(transportAtom);
   const { doc, canEdit, apply } = useEditor();
   if (!doc) {
     return null;
@@ -50,6 +53,13 @@ function MixerView() {
           </label>
         )}
       </div>
+      {isPlaying && (
+        <p className="text-sm">
+          While playing, only the tempo and the two effect knobs change the sound right away. The
+          EP-133 cannot receive the other controls live, so they are sent when you stop, or with
+          Send now, which interrupts playback.
+        </p>
+      )}
       <div className="flex snap-x gap-2 overflow-x-auto" data-testid="strips">
         {settings &&
           GROUPS.map(({ id }) => (

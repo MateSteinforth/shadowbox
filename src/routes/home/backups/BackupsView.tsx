@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { savingStatusAtom } from '~/atoms/editor';
+import { deviceBusyAtom, savingStatusAtom } from '~/atoms/editor';
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
@@ -9,6 +9,7 @@ import { SKU_EP133 } from '~/lib/constants';
 import { deleteBackup, downloadBackup, listBackups, ProjectBackup } from '~/lib/editor/backups';
 import { backUpProject } from '~/lib/editor/fullBackup';
 import { writeProject } from '~/lib/editor/save';
+import { discardChanges } from '~/lib/editor/send';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import FullBackupSection from './FullBackupSection';
@@ -19,6 +20,7 @@ function BackupsView() {
   const queryClient = useQueryClient();
   const { device } = useDevice();
   const { session, isDirty } = useEditor();
+  const deviceBusy = useAtomValue(deviceBusyAtom);
   const [savingStatus, setSavingStatus] = useAtom(savingStatusAtom);
   const { data: backups = [], error } = useQuery({
     queryKey: ['backups', !!savingStatus],
@@ -26,7 +28,7 @@ function BackupsView() {
     networkMode: 'always',
     retry: false,
   });
-  const isReady = device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !savingStatus;
+  const isReady = device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !deviceBusy;
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -51,7 +53,8 @@ function BackupsView() {
 
   const handleRestore = (backup: ProjectBackup) => {
     const isOpen = session?.projectId === String(backup.projectId);
-    const warning = isOpen && isDirty ? ' Your unsaved changes will be lost.' : '';
+    const warning =
+      isOpen && isDirty ? ' Changes that are not on the device yet will be lost.' : '';
     const question = `Replace project ${backup.projectId} on the device with this backup?${warning}`;
     if (!window.confirm(question)) {
       return;
@@ -59,6 +62,9 @@ function BackupsView() {
 
     run(async () => {
       try {
+        if (isOpen) {
+          discardChanges();
+        }
         setSavingStatus('Checking device...');
         await writeProject({
           projectId: backup.projectId,
@@ -112,8 +118,8 @@ function BackupsView() {
       <div>
         <h2 className="font-semibold">Saved project backups</h2>
         <p className="text-sm opacity-70">
-          Every save also puts the previous version here. These backups stay in this browser, so
-          download the ones you want to keep.
+          The previous version is also kept here before your changes are sent, at most every ten
+          minutes. These backups stay in this browser, so download the ones you want to keep.
         </p>
       </div>
       {error && <p className="text-sm text-error">{error.message}</p>}

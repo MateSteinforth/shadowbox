@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { useMemo } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
+import { sendStatusAtom } from '~/atoms/editor';
 import { projectIdAtom } from '../atoms/project';
 import useDevice from './useDevice';
 import useProject from './useProject';
@@ -24,7 +25,8 @@ export function useAppState() {
   const { device, error } = useDevice();
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
 
-  const isLoading = isLoadingProject || isRefetching;
+  const isSending = !!useAtomValue(sendStatusAtom);
+  const isLoading = isLoadingProject || (isRefetching && !isSending);
   const noDevice = !device;
   const hasBackupFile = !!droppedBackupFile;
 

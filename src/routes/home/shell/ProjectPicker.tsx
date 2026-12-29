@@ -1,6 +1,7 @@
 import clsx from 'clsx';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { useRef } from 'preact/hooks';
+import { deviceBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useDevice from '~/hooks/useDevice';
@@ -8,12 +9,13 @@ import useEditor from '~/hooks/useEditor';
 import useOpenFile from '~/hooks/useOpenFile';
 import useProjectsList from '~/hooks/useProjectsList';
 
-const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
+const DISCARD_MESSAGE = 'Some changes are not on the device yet. Discard them?';
 
 function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
   const openFile = useOpenFile();
   const [projectId, setProjectId] = useAtom(projectIdAtom);
   const { isDirty } = useEditor();
+  const isBusy = !!useAtomValue(deviceBusyAtom);
   const appState = useAppState();
   const projects = useProjectsList();
   const { error } = useDevice();
@@ -41,6 +43,7 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
                 'btn h-12 min-w-0 px-2',
                 project.value === projectId && 'border-primary! text-primary',
               )}
+              disabled={isBusy}
               onClick={() => {
                 const isSame = project.value === projectId;
                 if (isSame || !isDirty || window.confirm(DISCARD_MESSAGE)) {

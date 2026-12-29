@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { EditorNote } from '~/lib/editor/patterns';
+import PlaybackLine, { PlaybackPosition } from '../PlaybackLine';
 
 export type GridRow = {
   value: number;
@@ -59,6 +60,7 @@ function NoteGrid({
   color,
   disabled,
   isSelecting,
+  getPlayTick,
   onAdd,
   onSelect,
   onDrag,
@@ -76,6 +78,7 @@ function NoteGrid({
   color: string;
   disabled: boolean;
   isSelecting: boolean;
+  getPlayTick: (position: PlaybackPosition, ticks: number) => number | null;
   onAdd: (rowValue: number, tick: number) => void;
   onSelect: (ids: Set<number>) => void;
   onDrag: (id: number, drag: NoteDrag) => void;
@@ -397,6 +400,12 @@ function NoteGrid({
                 opacity={0.4}
               />
             </svg>
+            <PlaybackLine
+              getLeft={(position, ticks) => {
+                const tick = getPlayTick(position, ticks);
+                return tick === null ? null : `${tick * pixelsPerTick}px`;
+              }}
+            />
             {notes.map((note) => {
               const isSelected = shownSelection.has(note.id);
               const isDragged = !!drag?.hasMoved && !drag.isCopy && isInDrag(note.id);

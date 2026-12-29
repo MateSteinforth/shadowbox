@@ -4,29 +4,30 @@ import Icon from '~/components/Icon';
 import useCustomSceneNames from '~/hooks/useCustomSceneNames';
 import useEditor from '~/hooks/useEditor';
 import useOpenPattern from '~/hooks/useOpenPattern';
+import usePlayingSection from '~/hooks/usePlayingSection';
 import useProject from '~/hooks/useProject';
 import useSceneName from '~/hooks/useSceneName';
 import { GROUPS } from '~/lib/constants';
 import { GROUP_BACKGROUNDS } from '~/lib/editor/colors';
 import {
   createEmptyPattern,
-  EditorDoc,
   getFreePatternIndex,
   getPatternIndexes,
   getScenes,
   getTicksPerBar,
 } from '~/lib/editor/doc';
 import { clonePattern, getPatternName } from '~/lib/editor/patterns';
+import { getSceneBars } from '~/lib/editor/playback';
 import {
   deleteScene,
   getSong,
   insertScene,
   MAX_SCENES,
-  SceneInfo,
   setScenePattern,
   setSong,
 } from '~/lib/editor/scenes';
 import { Group } from '~/types/types';
+import PlaybackLine from '../PlaybackLine';
 import PatternPreview from './PatternPreview';
 import SceneHeader from './SceneHeader';
 import SongStrip from './SongStrip';
@@ -35,13 +36,6 @@ type Cell = {
   scene: number;
   group: Group;
 };
-
-function getSceneBars(doc: EditorDoc, scene: SceneInfo) {
-  return Math.max(
-    1,
-    ...GROUPS.map(({ id }) => doc.patterns[getPatternName(id, scene.patterns[id])]?.bars ?? 1),
-  );
-}
 
 function formatDuration(seconds: number) {
   const total = Math.round(seconds);
@@ -52,6 +46,7 @@ function ArrangeView() {
   const { session, doc, canEdit, apply } = useEditor();
   const [cell, setCell] = useState<Cell>({ scene: 1, group: 'a' });
   const openPattern = useOpenPattern();
+  const playing = usePlayingSection();
   const projectId = session?.projectId ?? '';
   const { data } = useProject(projectId);
   const { getSceneName, shiftSceneNames } = useSceneName(projectId);
@@ -150,6 +145,7 @@ function ArrangeView() {
         scenes={songScenes}
         summary={`${song.length} ${song.length === 1 ? 'part' : 'parts'}, ${formatDuration((songTicks / 96) * (60 / bpm))} at ${bpm} BPM. Turn on song mode on the device to play it.`}
         disabled={!canEdit}
+        playingIndex={playing?.songIndex ?? null}
         onChange={(next) => updateScenes((data) => setSong(data, next))}
       />
 
@@ -238,7 +234,14 @@ function ArrangeView() {
           >
             <span className="sticky left-0 z-10 bg-base-100" />
             {scenes.map((scene) => (
-              <div key={scene.number} className="min-w-0 px-1 pb-1">
+              <div
+                key={scene.number}
+                data-playing={playing?.scene === scene.number}
+                className={clsx(
+                  'min-w-0 rounded-t-field border-b-2 px-1 pb-1',
+                  playing?.scene === scene.number ? 'border-accent' : 'border-transparent',
+                )}
+              >
                 <SceneHeader
                   key={`${projectId}-${scene.number}-${songScenes[scene.number - 1].name}`}
                   projectId={projectId}
@@ -290,6 +293,16 @@ function ArrangeView() {
                       <PatternPreview
                         pattern={pattern}
                         ticksPerBar={getTicksPerBar(scene.timeSignature)}
+                      />
+                    )}
+                    {pattern && playing?.scene === scene.number && (
+                      <PlaybackLine
+                        getLeft={(position) => {
+                          const length = pattern.bars * getTicksPerBar(scene.timeSignature);
+                          return position && position.scene.number === scene.number
+                            ? `calc(0.75rem + ${(position.tick % length) / length} * (100% - 1.25rem))`
+                            : null;
+                        }}
                       />
                     )}
                   </button>

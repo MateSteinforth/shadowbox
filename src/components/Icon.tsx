@@ -12,6 +12,7 @@ const PATHS = {
   about: 'M12 11v6M12 7.5v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
   save: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   export: 'M12 15V4M7 9l5-5 5 5M5 14v6h14v-6',
   reload: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',

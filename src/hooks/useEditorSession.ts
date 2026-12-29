@@ -6,10 +6,12 @@ import {
   editorSessionAtom,
   padSelectionAtom,
   patternSelectionAtom,
+  sendErrorAtom,
   soundLibraryAtom,
 } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
-import { getPatternIndexes, loadEditorBase } from '~/lib/editor/doc';
+import { clearDeviceFault } from '~/lib/editor/deviceLock';
+import { getPatternIndexes, isSameArchive, loadEditorBase } from '~/lib/editor/doc';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import useDevice from './useDevice';
@@ -27,6 +29,7 @@ function useEditorSession() {
 
   useEffect(() => {
     if (!device) {
+      clearDeviceFault();
       store.set(soundLibraryAtom, {});
       queryClient.removeQueries({ queryKey: SOUND_NODES_KEY });
       queryClient.removeQueries({ queryKey: ['waveform'] });
@@ -48,8 +51,15 @@ function useEditorSession() {
           return;
         }
 
-        const base = loadEditorBase(new Uint8Array(buffer));
-        const isSameProject = store.get(editorSessionAtom)?.projectId === projectId;
+        const bytes = new Uint8Array(buffer);
+        const current = store.get(editorSessionAtom);
+        const isSameProject = current?.projectId === projectId;
+        if (current && isSameProject && isSameArchive(bytes, current.base.bytes)) {
+          return;
+        }
+
+        const base = loadEditorBase(bytes);
+        store.set(sendErrorAtom, null);
         setSession({ projectId, base, doc: base.doc, past: [], future: [] });
         setAssignedSounds({});
 

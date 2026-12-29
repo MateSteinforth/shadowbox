@@ -1,3 +1,5 @@
+import useActiveProject from '~/hooks/useActiveProject';
+import useEditor from '~/hooks/useEditor';
 import { EFFECTS } from '~/lib/constants';
 import {
   EFFECT_CONTROLS,
@@ -6,9 +8,11 @@ import {
   setEffectControl,
   setEffectType,
 } from '~/lib/editor/projectSettings';
+import { CONTROLS, sendControl } from '~/lib/midi/live';
 import Knob from './Knob';
 import Strip from './Strip';
 
+const MAX_CONTROL = 127;
 const HEADER = 'bg-base-300';
 
 function formatPercent(value: number) {
@@ -26,6 +30,17 @@ function EffectStrips({
 }) {
   const { type, x, y, drive, speed } = getEffects(effects);
   const [labelX, labelY] = EFFECT_CONTROLS[type] ?? EFFECT_CONTROLS[0];
+
+  const { session } = useEditor();
+  const { canPlayOnDevice } = useActiveProject();
+  const deviceEffects = session?.base.doc.effects;
+  const isLive = canPlayOnDevice && !!deviceEffects && getEffects(deviceEffects).type === type;
+
+  const playLive = (control: number, value: number) => {
+    if (isLive) {
+      sendControl(control, Math.max(1, Math.round((value / 100) * MAX_CONTROL)));
+    }
+  };
 
   return (
     <>
@@ -54,6 +69,7 @@ function EffectStrips({
               value={Math.round(x * 100)}
               disabled={disabled}
               format={formatPercent}
+              onDraft={(value) => playLive(CONTROLS.EFFECT_X, value)}
               onChange={(value) =>
                 onChange((current) => setEffectControl(current, 'x', value / 100))
               }
@@ -64,6 +80,7 @@ function EffectStrips({
               value={Math.round(y * 100)}
               disabled={disabled}
               format={formatPercent}
+              onDraft={(value) => playLive(CONTROLS.EFFECT_Y, value)}
               onChange={(value) =>
                 onChange((current) => setEffectControl(current, 'y', value / 100))
               }

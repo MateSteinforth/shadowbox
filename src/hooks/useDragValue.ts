@@ -12,6 +12,7 @@ function useDragValue({
   disabled,
   onChange,
   onReset,
+  onDraft,
 }: {
   value: number;
   min: number;
@@ -20,6 +21,7 @@ function useDragValue({
   disabled: boolean;
   onChange: (value: number) => void;
   onReset?: () => void;
+  onDraft?: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<number | null>(null);
   const dragRef = useRef<{ y: number; exact: number } | null>(null);
@@ -65,7 +67,11 @@ function useDragValue({
       const speed = event.shiftKey ? FINE_FACTOR : 1;
       const change = ((drag.y - event.clientY) / travel) * (max - min) * speed;
       dragRef.current = { y: event.clientY, exact: clamp(drag.exact + change) };
-      setDraft(Math.round(dragRef.current.exact));
+      const next = Math.round(dragRef.current.exact);
+      setDraft(next);
+      if (next !== draft) {
+        onDraft?.(next);
+      }
     },
     onPointerUp: () => finish(true),
     onPointerCancel: () => finish(false),
@@ -90,6 +96,7 @@ function useDragValue({
       event.preventDefault();
       const next = clamp(value + step);
       if (next !== value) {
+        onDraft?.(next);
         onChange(next);
       }
     },

@@ -1,6 +1,6 @@
 const SITE_URL = 'https://matesteinforth.github.io/shadowbox';
 
-export interface StructuredData {
+interface StructuredData {
   '@context': string;
   '@graph': object[];
 }
@@ -52,33 +52,6 @@ const application = {
   sameAs: ['https://github.com/MateSteinforth/shadowbox'],
 };
 
-export function createFaqStructuredData(
-  content: { question: string; answer: string }[],
-): StructuredData {
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'FAQPage',
-        '@id': `${SITE_URL}/faq#faq`,
-        url: `${SITE_URL}/faq`,
-        name: 'Shadowbox FAQ',
-        inLanguage: 'en',
-        mainEntity: content.map(({ question, answer }) => ({
-          '@type': 'Question',
-          name: question,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: answer,
-          },
-        })),
-      },
-      website,
-      author,
-    ],
-  };
-}
-
 export const pageStructuredData: Record<string, StructuredData> = {
   '/': {
     '@context': 'https://schema.org',
@@ -90,12 +63,8 @@ export function serializeStructuredData(data: unknown) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
-export function updatePageStructuredData(
-  path: string,
-  noindex = false,
-  structuredData?: StructuredData,
-) {
-  const data = noindex ? undefined : (structuredData ?? pageStructuredData[path]);
+export function updatePageStructuredData(path: string, noindex = false) {
+  const data = noindex ? undefined : pageStructuredData[path];
   let script = document.head.querySelector<HTMLScriptElement>('#page-structured-data');
 
   if (!data) {

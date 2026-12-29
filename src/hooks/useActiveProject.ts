@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { savingStatusAtom } from '~/atoms/editor';
+import { deviceBusyAtom } from '~/atoms/editor';
 import { getActiveProject, loadProjectOnDevice } from '~/lib/editor/save';
 import { showToast } from '~/lib/toast';
 import useDevice from './useDevice';
@@ -14,7 +14,7 @@ function useActiveProject() {
   const { device } = useDevice();
   const { session } = useEditor();
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
-  const savingStatus = useAtomValue(savingStatusAtom);
+  const savingStatus = useAtomValue(deviceBusyAtom);
   const queryClient = useQueryClient();
   const isAvailable = !!device && !droppedBackupFile;
   const { data: activeProject } = useQuery({

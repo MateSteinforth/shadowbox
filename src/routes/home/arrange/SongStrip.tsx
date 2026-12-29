@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useRef, useState } from 'preact/hooks';
 import Icon from '~/components/Icon';
 import { MAX_SONG_LENGTH } from '~/lib/editor/scenes';
+import PlaybackLine from '../PlaybackLine';
 
 const DRAG_THRESHOLD = 6;
 
@@ -31,12 +32,14 @@ function SongStrip({
   scenes,
   summary,
   disabled,
+  playingIndex,
   onChange,
 }: {
   song: number[];
   scenes: SongScene[];
   summary: string;
   disabled: boolean;
+  playingIndex: number | null;
   onChange: (song: number[]) => void;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -171,11 +174,12 @@ function SongStrip({
                 type="button"
                 aria-pressed={current === index}
                 className={clsx(
-                  'flex h-12 touch-none select-none flex-col justify-center rounded-field border px-3 text-left',
+                  'relative flex h-12 touch-none select-none flex-col justify-center rounded-field border px-3 text-left',
                   current === index && !drag?.isActive
                     ? 'border-primary bg-primary text-primary-content'
                     : 'border-base-300 bg-base-200',
                   isDragged && 'border-primary opacity-70',
+                  playingIndex === index && 'overflow-hidden outline-2 outline-accent',
                 )}
                 style={{ minWidth: 52 + Math.min(scene?.bars ?? 1, 16) * 8 }}
                 onPointerDown={(event) => handlePointerDown(event, index)}
@@ -186,6 +190,15 @@ function SongStrip({
                   }
                 }}
               >
+                {playingIndex === index && (
+                  <PlaybackLine
+                    getLeft={(position) =>
+                      position?.songIndex === index
+                        ? `${(position.tick / position.length) * 100}%`
+                        : null
+                    }
+                  />
+                )}
                 <span className="max-w-32 truncate text-sm font-medium leading-tight">
                   {scene?.name ?? `Scene ${number}`}
                 </span>

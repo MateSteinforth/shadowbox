@@ -1,12 +1,7 @@
-import IconArrowLeft from '~/components/icons/arrow-left.svg?react';
-import Button from '~/components/ui/Button';
-import { usePageMeta } from '~/hooks/usePageMeta';
-import { createFaqStructuredData } from '~/lib/pageStructuredData';
-
-const faqContent = [
+export const FAQ = [
   {
     question: `Is it safe to edit projects on my device?`,
-    answer: `<p>Projects are only written when you press Save. Before every save the app checks the project and keeps a backup in your browser. Afterwards it reads everything back and compares it. You can restore or download these backups on the Backups page.</p><p>Samples are written when you press Send under Pads, Kits. Overwriting or deleting a sample shows a warning first and cannot be undone, because these backups do not contain samples. Use "Back up everything" on the Backups page to save all projects and samples in one file.</p><p>The project format is not documented by Teenage Engineering, so some risk remains. Make a full backup with the official EP Sample Tool before you start.</p>`,
+    answer: `<p>Your changes are sent to the device automatically, a moment after you make them. Before that the app checks the project and keeps a backup in your browser. Afterwards it reads everything back and compares it. Undo also undoes changes that were already sent, and you can restore or download the backups on the Backups page.</p><p>Sending takes about ten seconds and interrupts the sound, so the app waits while the device is playing. If you changed something on the device in the meantime, both changes are kept. If you changed the same pad or pattern in both places, nothing is sent and the app tells you.</p><p>Samples are written when you press Send under Pads, Kits. Overwriting or deleting a sample shows a warning first and cannot be undone, because these backups do not contain samples. Use "Back up everything" on the Backups page to save all projects and samples in one file.</p><p>The project format is not documented by Teenage Engineering, so some risk remains. Make a full backup with the official EP Sample Tool before you start.</p>`,
   },
   {
     question: `Which devices can I use?`,
@@ -37,40 +32,3 @@ const faqContent = [
     answer: `<p>No. This is an open source project made by fans and is not affiliated with or authorized by Teenage Engineering.</p>`,
   },
 ];
-
-const structuredData = createFaqStructuredData(faqContent);
-
-function Faq() {
-  usePageMeta({
-    title: 'Shadowbox FAQ',
-    description:
-      'Answers about editing EP-133 projects, exports, supported devices and backups in Shadowbox.',
-    path: '/faq',
-    structuredData,
-  });
-
-  return (
-    <main className="card my-4 mx-3 max-w-3xl border border-base-300 bg-base-100 p-5 flex flex-col gap-6 md:mx-auto">
-      <Button size="sm" variant="ghost" className="mr-auto" to="/">
-        <span className="inline-flex items-center gap-2">
-          <IconArrowLeft className="w-4 h-4" />
-          Back
-        </span>
-      </Button>
-
-      <h1 className="text-2xl font-bold mb-4">Shadowbox FAQ</h1>
-
-      {faqContent.map(({ question, answer }) => (
-        <section key={question}>
-          <h2 className="text-xl font-semibold mb-2">{question}</h2>
-          <div
-            className="text-sm wrap-anywhere [&_p+p]:mt-4 [&_ul]:list-disc [&_ul]:list-inside [&_ul]:my-2 [&_a]:text-primary [&_a]:underline"
-            dangerouslySetInnerHTML={{ __html: answer }}
-          />
-        </section>
-      ))}
-    </main>
-  );
-}
-
-export default Faq;

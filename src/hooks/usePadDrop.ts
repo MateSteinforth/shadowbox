@@ -85,10 +85,7 @@ function usePadDrop() {
     const sound = library[getSoundIdFromNode(node)] ?? (await loadSound(node));
     assign(group, new Map([[pad, sound]]));
     setSelection({ group, pads: [pad] });
-    showToast(
-      `${sound.meta.name} is on pad ${getPadDisplayName(group, pad)}. Press Save to keep it.`,
-      'info',
-    );
+    showToast(`${sound.meta.name} is on pad ${getPadDisplayName(group, pad)}.`, 'info');
   };
 
   const run = (action: Promise<void>) =>

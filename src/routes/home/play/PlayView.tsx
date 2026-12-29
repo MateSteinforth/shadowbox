@@ -1,6 +1,6 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { padSelectionAtom, savingStatusAtom } from '~/atoms/editor';
+import { deviceBusyAtom, padSelectionAtom } from '~/atoms/editor';
 import useActiveProject from '~/hooks/useActiveProject';
 import useEditor from '~/hooks/useEditor';
 import useFollowDevice from '~/hooks/useFollowDevice';
@@ -18,8 +18,8 @@ import { PAD_KEYS } from './keyMap';
 import PianoKeys from './PianoKeys';
 
 function PlayView() {
-  const savingStatus = useAtomValue(savingStatusAtom);
-  const { session, doc, canEdit, apply, save } = useEditor();
+  const deviceBusy = useAtomValue(deviceBusyAtom);
+  const { session, doc, canEdit, apply } = useEditor();
   const [{ group, pads }, setPadSelection] = useAtom(padSelectionAtom);
   const keysPad = pads[0] ?? 0;
   const getTiles = usePadTiles();
@@ -33,7 +33,7 @@ function PlayView() {
   controlsRef.current = { isSustained, vibrato };
 
   const { isAvailable, isOtherActive } = useActiveProject();
-  const disabled = !isAvailable || !!savingStatus;
+  const disabled = !isAvailable || !!deviceBusy;
   useFollowDevice();
 
   const updateHeld = (next: Map<string, number[]>) => {
@@ -168,15 +168,10 @@ function PlayView() {
   const renderKeysHint = (isChord: boolean) => {
     if (isChord && canEdit && playMode === 'key' && savedPlayMode !== 'key') {
       return (
-        <div className="flex items-center gap-3 text-sm">
-          <p className="flex-1">
-            Pad {keysPadName} is now in key mode. Save it to the device to hear chords, then press
-            KEYS there.
-          </p>
-          <button type="button" className="btn btn-primary btn-sm" onClick={save}>
-            Save
-          </button>
-        </div>
+        <p className="text-sm">
+          Pad {keysPadName} is now in key mode. Chords sound as soon as this is sent to the device.
+          Then press KEYS there.
+        </p>
       );
     }
     if (isChord && canEdit && playMode !== null && playMode !== 'key') {

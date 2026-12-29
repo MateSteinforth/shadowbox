@@ -204,7 +204,7 @@ function PadsView() {
     canPlayOnDevice && !hasChanges(group, selection.pads[0])
       ? 'Tap plays on the device'
       : canEdit && hasChanges(group, selection.pads[0])
-        ? 'Not saved: tap plays the trim in the browser'
+        ? 'Not sent yet: tap plays the trim in the browser'
         : 'Tap plays in the browser';
   const frames = waveform?.peaks.length ?? 0;
   const trimStart = Math.min(settings?.trimStart ?? 0, frames);

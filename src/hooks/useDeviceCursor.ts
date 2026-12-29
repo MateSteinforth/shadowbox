@@ -3,14 +3,14 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import {
+  deviceBusyAtom,
   devicePadHitAtom,
   exportBusyAtom,
   litPadsAtom,
   PadPosition,
-  savingStatusAtom,
 } from '~/atoms/editor';
 import { withDevice } from '~/lib/editor/deviceLock';
-import { readCursor, watchCursor } from '~/lib/midi/cursor';
+import { readCursor, wasGroupJustSelected, watchCursor } from '~/lib/midi/cursor';
 import { getPadFromNote, getPadNote, wasNoteJustSent, watchNotes } from '~/lib/midi/live';
 import { PATHS } from '~/lib/paths';
 import { ACTIVE_PROJECT_KEY } from './useActiveProject';
@@ -26,7 +26,7 @@ function useDeviceCursor() {
   const [location] = useLocation();
   const setLitPads = useSetAtom(litPadsAtom);
   const setHit = useSetAtom(devicePadHitAtom);
-  const isBusy = !!useAtomValue(savingStatusAtom);
+  const isBusy = !!useAtomValue(deviceBusyAtom);
   const isExportBusy = useAtomValue(exportBusyAtom);
   const stateRef = useRef({ isIgnored: false, canRead: false });
   stateRef.current = {
@@ -91,6 +91,9 @@ function useDeviceCursor() {
         return;
       }
       if (pad === null) {
+        if (wasGroupJustSelected(group)) {
+          return;
+        }
         setHit({ group, pad: null, isPlayed: false });
         return;
       }

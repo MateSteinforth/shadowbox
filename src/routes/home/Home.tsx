@@ -8,12 +8,14 @@ import OfflineInformer from '~/components/OfflineInformer';
 import UpdateNotifier from '~/components/UpdateNotifier';
 import Toast from '~/components/ui/Toast';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
+import useAutoSend from '~/hooks/useAutoSend';
 import useDeviceCursor from '~/hooks/useDeviceCursor';
 import useDroppedFile from '~/hooks/useDroppedFile';
 import useEditor from '~/hooks/useEditor';
 import useEditorSession from '~/hooks/useEditorSession';
 import useKitStorage from '~/hooks/useKitStorage';
 import { usePageMeta } from '~/hooks/usePageMeta';
+import usePlaybackDetection from '~/hooks/usePlaybackDetection';
 import { PATHS } from '~/lib/paths';
 import ExportView from './Export/ExportView';
 import FeedbackDialog from './FeedbackDialog';
@@ -44,6 +46,8 @@ function Home() {
   useEditorSession();
   useKitStorage();
   useDeviceCursor();
+  useAutoSend();
+  usePlaybackDetection();
   usePageMeta({
     title:
       current.view.path !== PATHS.INTRO

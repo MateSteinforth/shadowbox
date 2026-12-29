@@ -1,6 +1,8 @@
 import { atom } from 'jotai';
 import { EditorBase, EditorDoc } from '~/lib/editor/doc';
 import { EMPTY_KIT, Kit } from '~/lib/editor/kit';
+import { PlaybackSource } from '~/lib/editor/playback';
+import type { Transport } from '~/lib/midi/live';
 import { Group, Sound } from '~/types/types';
 
 export type EditorSession = {
@@ -37,6 +39,11 @@ export const litPadsAtom = atom<Set<string>>(new Set<string>());
 export const devicePadHitAtom = atom<DevicePadHit | null>(null);
 export const editorSessionAtom = atom<EditorSession | null>(null);
 export const savingStatusAtom = atom<string | null>(null);
+export const sendStatusAtom = atom<string | null>(null);
+export const sendErrorAtom = atom<string | null>(null);
+export const deviceBusyAtom = atom((get) => get(savingStatusAtom) ?? get(sendStatusAtom));
+export const transportAtom = atom<Transport | null>(null);
+export const playbackSourceAtom = atom<PlaybackSource | null>(null);
 export const cancelSavingAtom = atom<{ cancel: () => void } | null>(null);
 export const assignedSoundsAtom = atom<Record<number, Sound>>({});
 export const soundLibraryAtom = atom<Record<number, Sound>>({});

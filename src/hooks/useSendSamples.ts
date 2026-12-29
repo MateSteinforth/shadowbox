@@ -1,5 +1,6 @@
 import { useSetAtom } from 'jotai';
 import { assignedSoundsAtom, savingStatusAtom } from '~/atoms/editor';
+import { blockDevice } from '~/lib/editor/deviceLock';
 import {
   encodePcm,
   getKitPadChannelCount,
@@ -100,6 +101,7 @@ function useSendSamples() {
         ...Object.fromEntries(sounds.map((sound) => [sound.id, sound])),
       }));
       if (error instanceof DeviceFaultError) {
+        blockDevice();
         showToast(error.message, 'error');
         return false;
       }
@@ -124,10 +126,9 @@ function useSendSamples() {
       }
 
       const subject = uploads.length === 1 ? 'The sample is' : 'The samples are';
-      const object = uploads.length === 1 ? 'it on the pad' : 'them on the pads';
       showToast(
         target
-          ? `${subject} on the device. Press Save to put ${object}.`
+          ? `${subject} on the device. The pads follow in a moment.`
           : `${subject} on the device.`,
         'info',
       );

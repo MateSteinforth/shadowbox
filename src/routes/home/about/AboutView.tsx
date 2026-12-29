@@ -1,5 +1,4 @@
 import { useSetAtom } from 'jotai';
-import { Link } from 'wouter-preact';
 import { feedbackDialogAtom } from '~/atoms/feedbackDialog';
 import { HAS_FEEDBACK } from '~/lib/constants';
 import Inspirations from './Inspirations';
@@ -29,9 +28,6 @@ function AboutView() {
       </p>
       <Inspirations />
       <div className="flex flex-wrap gap-2">
-        <Link href="/faq" className="btn btn-sm">
-          FAQ
-        </Link>
         {HAS_FEEDBACK && (
           <button type="button" className="btn btn-sm" onClick={() => openFeedback(true)}>
             Feedback

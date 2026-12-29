@@ -1,6 +1,7 @@
 const DB_NAME = 'ep-backups';
 const STORE = 'backups';
 const MAX_BACKUPS = 40;
+const RECENT_MS = 10 * 60_000;
 
 export type ProjectBackup = {
   id: number;
@@ -65,6 +66,20 @@ export async function addBackup(projectId: number, data: Uint8Array) {
   }
 
   return stored;
+}
+
+export async function dropRecentBackup(backup: ProjectBackup) {
+  const backups = await listBackups();
+  const hasRecent = backups.some(
+    ({ id, projectId, createdAt }) =>
+      id !== backup.id &&
+      projectId === backup.projectId &&
+      createdAt <= backup.createdAt &&
+      backup.createdAt - createdAt < RECENT_MS,
+  );
+  if (hasRecent) {
+    await deleteBackup(backup.id);
+  }
 }
 
 export function downloadBackup(backup: ProjectBackup) {

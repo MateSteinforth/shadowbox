@@ -49,6 +49,12 @@ export function setSong(data: Uint8Array, song: number[]) {
   return result;
 }
 
+export function isSameSceneList(a: Uint8Array, b: Uint8Array) {
+  return (
+    a.length === b.length && a.every((byte, index) => index === CURSOR_OFFSET || byte === b[index])
+  );
+}
+
 export function getSceneCount(data: Uint8Array, hasPattern: (group: Group, i: number) => boolean) {
   let count = Math.max(1, Math.min(data[CURSOR_OFFSET], MAX_SCENES), ...getSong(data));
 

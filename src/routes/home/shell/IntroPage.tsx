@@ -83,14 +83,11 @@ function IntroPage() {
 
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
         <p className="min-w-60 flex-1 opacity-70">
-          Project edits stay in this browser until you press Save. Sending or deleting samples and
-          restoring backups changes the device right away.
+          Your changes are sent to the device by themselves. Undo takes them back, and earlier
+          versions are kept under Backups.
         </p>
         <Link href={PATHS.GUIDE} className="link">
-          Button guide
-        </Link>
-        <Link href={PATHS.FAQ} className="link">
-          FAQ
+          Guide
         </Link>
       </footer>
     </div>

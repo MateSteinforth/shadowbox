@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import Icon from '~/components/Icon';
 import { COMBO_SECTIONS, ComboSection, MANUAL_URL, SYSTEM_SECTIONS } from './combos';
+import { FAQ } from './faq';
 import { APP_SECTIONS } from './sections';
 
 function filterSections(sections: ComboSection[], query: string) {
@@ -51,6 +52,14 @@ function Sections({ sections }: { sections: ComboSection[] }) {
 
 function GuideView() {
   const [search, setSearch] = useState('');
+  const faqRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === '#faq') {
+      faqRef.current?.scrollIntoView();
+    }
+  }, []);
+
   const query = search.trim().toLowerCase();
   const combos = filterSections(COMBO_SECTIONS, query);
   const codes = filterSections(SYSTEM_SECTIONS, query);
@@ -60,8 +69,8 @@ function GuideView() {
       <h1 className="text-xl font-semibold">What Shadowbox does</h1>
       <p className="text-sm">
         Shadowbox edits the projects and samples of your EP-133. Choose a project at the top, change
-        it in the sections below and press Save to write it to the device. Samples are sent right
-        away, without Save.
+        it in the sections below, and your changes are sent to the device by themselves. While it is
+        playing they wait until you stop. Undo works for changes that were already sent, too.
       </p>
       <nav className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Sections of Shadowbox">
         {APP_SECTIONS.map(({ path, icon, title, text }) => (
@@ -120,6 +129,23 @@ function GuideView() {
       {combos.length + codes.length === 0 && (
         <p className="py-6 text-center text-sm opacity-70">Nothing found.</p>
       )}
+      <section id="faq" ref={faqRef} className="mt-2 flex flex-col gap-3" aria-label="FAQ">
+        <h2 className="text-xl font-semibold">FAQ</h2>
+        <div className="gap-4 lg:columns-2">
+          {FAQ.map(({ question, answer }) => (
+            <article
+              key={question}
+              className="card mb-4 break-inside-avoid border border-base-300 bg-base-100 p-3 md:px-4"
+            >
+              <h3 className="mb-1 font-semibold">{question}</h3>
+              <div
+                className="text-sm wrap-anywhere [&_a]:underline [&_p+p]:mt-2"
+                dangerouslySetInnerHTML={{ __html: answer }}
+              />
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { StructuredData, updatePageStructuredData } from '~/lib/pageStructuredData';
+import { updatePageStructuredData } from '~/lib/pageStructuredData';
 
 const SITE_URL = 'https://matesteinforth.github.io/shadowbox';
 
@@ -8,7 +8,6 @@ interface PageMetaOptions {
   description: string;
   path: string;
   noindex?: boolean;
-  structuredData?: StructuredData;
 }
 
 function upsertMeta(attribute: 'name' | 'property', key: string, content: string) {
@@ -36,13 +35,7 @@ function upsertCanonical(href: string) {
  * HTML already contains the home-page tags; this updates them for /faq and
  * marks client-side 404s as noindex.
  */
-export function usePageMeta({
-  title,
-  description,
-  path,
-  noindex = false,
-  structuredData,
-}: PageMetaOptions) {
+export function usePageMeta({ title, description, path, noindex = false }: PageMetaOptions) {
   useEffect(() => {
     document.title = title;
     upsertMeta('name', 'description', description);
@@ -57,6 +50,6 @@ export function usePageMeta({
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', `${SITE_URL}${path}`);
     upsertCanonical(`${SITE_URL}${path}`);
-    updatePageStructuredData(path, noindex, structuredData);
-  }, [title, description, path, noindex, structuredData]);
+    updatePageStructuredData(path, noindex);
+  }, [title, description, path, noindex]);
 }

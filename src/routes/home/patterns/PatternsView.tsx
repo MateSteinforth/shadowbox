@@ -363,6 +363,12 @@ function PatternsView() {
         color={GROUP_BACKGROUNDS[group]}
         disabled={!canEdit}
         isSelecting={isSelecting}
+        getPlayTick={(position, ticks) => {
+          if (!position) {
+            return ticks % limits.length;
+          }
+          return position.scene.patterns[group] === index ? position.tick % limits.length : null;
+        }}
         onAdd={handleAdd}
         onSelect={setSelected}
         onDrag={handleDrag}

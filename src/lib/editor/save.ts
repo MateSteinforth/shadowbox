@@ -1,3 +1,4 @@
+import { getSelectedNodes, restoreSelectedNodes } from '~/lib/midi/cursor';
 import { getDeviceOutputPort } from '~/lib/midi/device';
 import {
   getActiveNode,
@@ -9,7 +10,7 @@ import {
 import { createDeviceMonitor, DeviceFaultError, DeviceMonitor } from '~/lib/stems/deviceMonitor';
 import { MIDI_STOP } from '~/lib/stems/transport';
 import { parseArchive } from './archive';
-import { addBackup } from './backups';
+import { addBackup, dropRecentBackup } from './backups';
 import { withDevice } from './deviceLock';
 import { isSameArchive } from './doc';
 
@@ -23,6 +24,8 @@ export type WriteOptions = {
   data: Uint8Array;
   expected: Uint8Array | null;
   onProgress: (status: string) => void;
+  isAutomatic?: boolean;
+  rebase?: (current: Uint8Array) => Uint8Array;
 };
 
 function wait(ms: number) {
@@ -79,7 +82,15 @@ async function writeVerified(
   }
 }
 
-async function runWrite({ projectId, data, expected, onProgress }: WriteOptions) {
+async function runWrite({
+  projectId,
+  data: requested,
+  expected,
+  onProgress,
+  isAutomatic = false,
+  rebase,
+}: WriteOptions) {
+  let data = requested;
   const output = getDeviceOutputPort();
   if (!output) {
     throw new Error('EP-133 is not connected.');
@@ -100,14 +111,21 @@ async function runWrite({ projectId, data, expected, onProgress }: WriteOptions)
     const current = await readProject(nodeId, monitor);
     monitor.assertHealthy();
 
-    if (expected && !isSameArchive(expected, current)) {
+    const hasChanged = !!expected && !isSameArchive(expected, current);
+    if (hasChanged && rebase) {
+      data = rebase(current);
+    } else if (hasChanged) {
       throw new Error(
         'The project was changed on the device in the meantime. Nothing was written. Reload the project first.',
       );
     }
 
     onProgress('Storing backup...');
-    await addBackup(projectId, current);
+    const backup = await addBackup(projectId, current);
+    const selectedNodes = await getSelectedNodes(nodeId).catch((error) => {
+      console.warn('The selected pad could not be read:', error);
+      return null;
+    });
 
     onProgress('Writing project...');
     output.send([MIDI_STOP]);
@@ -128,8 +146,17 @@ async function runWrite({ projectId, data, expected, onProgress }: WriteOptions)
 
     onProgress('Loading project on the device...');
     await setActiveNode(rootId, nodeId);
+    if (selectedNodes) {
+      await restoreSelectedNodes(selectedNodes).catch((error) => {
+        console.warn('The selected pad could not be restored:', error);
+      });
+    }
     await wait(SETTLE_MS);
     monitor.assertHealthy();
+    if (isAutomatic) {
+      await dropRecentBackup(backup);
+    }
+    return data;
   } catch (error) {
     if (monitor.hasFault()) {
       throw new DeviceFaultError(

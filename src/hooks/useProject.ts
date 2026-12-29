@@ -10,6 +10,7 @@ import {
 } from '~/atoms/droppedProjectFile';
 import { DROPPED_FILE_ID } from '~/lib/constants';
 import { withDevice } from '../lib/editor/deviceLock';
+import { takeSentArchive } from '../lib/editor/send';
 import { getProjectFile } from '../lib/midi';
 import {
   collectEffects,
@@ -65,8 +66,11 @@ function useProject(id?: number | string) {
           } else if (id === DROPPED_FILE_ID && droppedProjectFile) {
             archiveData = droppedProjectFile.data;
           } else {
-            const archive = await getProjectFile(Number(id));
-            archiveData = archive.data.slice(0, archive.size);
+            archiveData = takeSentArchive(String(id));
+            if (!archiveData) {
+              const archive = await getProjectFile(Number(id));
+              archiveData = archive.data.slice(0, archive.size);
+            }
           }
 
           const files = await untar(archiveData);

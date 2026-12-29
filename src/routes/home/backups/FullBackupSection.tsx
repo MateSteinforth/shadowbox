@@ -1,8 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useRef, useState } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { cancelSavingAtom, savingStatusAtom, soundLibraryAtom } from '~/atoms/editor';
+import {
+  cancelSavingAtom,
+  deviceBusyAtom,
+  savingStatusAtom,
+  soundLibraryAtom,
+} from '~/atoms/editor';
 import ConfirmDialog from '~/components/ui/ConfirmDialog';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
@@ -11,6 +16,7 @@ import { SKU_EP133 } from '~/lib/constants';
 import { createFullBackup, restoreFullBackup } from '~/lib/editor/fullBackup';
 import { Pak, readPak } from '~/lib/editor/pak';
 import { formatBytes } from '~/lib/editor/samples';
+import { discardChanges } from '~/lib/editor/send';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import { AbortError } from '~/lib/utils';
@@ -27,6 +33,7 @@ function saveFile(blob: Blob, name: string) {
 function FullBackupSection() {
   const { device } = useDevice();
   const { isDirty } = useEditor();
+  const deviceBusy = useAtomValue(deviceBusyAtom);
   const [savingStatus, setSavingStatus] = useAtom(savingStatusAtom);
   const setCancel = useSetAtom(cancelSavingAtom);
   const setLibrary = useSetAtom(soundLibraryAtom);
@@ -36,7 +43,7 @@ function FullBackupSection() {
   const [shouldDeleteOthers, setShouldDeleteOthers] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
-  const isReady = device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !savingStatus;
+  const isReady = device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !deviceBusy;
 
   const run = async (action: () => Promise<void>) => {
     let wakeLock: WakeLockSentinel | null = null;
@@ -87,6 +94,9 @@ function FullBackupSection() {
     }
     setPak(null);
     run(async () => {
+      if (shouldRestoreProjects) {
+        discardChanges();
+      }
       setSavingStatus('Checking device...');
       try {
         await restoreFullBackup({
@@ -190,7 +200,7 @@ function FullBackupSection() {
           <p className="text-error">
             This overwrites these projects and sample slots on the device. Old samples cannot be
             brought back unless you back up everything first.
-            {isDirty && ' Your unsaved changes will be lost.'}
+            {isDirty && ' Changes that are not on the device yet will be lost.'}
           </p>
         </ConfirmDialog>
       )}

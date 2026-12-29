@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'preact/hooks';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
-import { exportBusyAtom } from '~/atoms/editor';
+import { deviceBusyAtom, exportBusyAtom } from '~/atoms/editor';
 import { feedbackDialogAtom } from '~/atoms/feedbackDialog';
 import { projectIdAtom } from '~/atoms/project';
 import InputField from '~/components/form/InputField';
@@ -48,7 +48,8 @@ const GROUP_AUDIO_NOTE = `The audio tracks are real recordings of the device, so
 const CARD = 'card gap-3 border border-base-300 bg-base-100 p-3 md:p-4';
 
 function ExportView() {
-  const { isDirty, canEdit, save, savingStatus } = useEditor();
+  const { isDirty } = useEditor();
+  const deviceBusy = useAtomValue(deviceBusyAtom);
   const setExportBusy = useSetAtom(exportBusyAtom);
   const projectId = useAtomValue(projectIdAtom);
 
@@ -110,7 +111,7 @@ function ExportView() {
     (format !== 'wav' || willRecord) &&
     !isDeviceLocked &&
     !isDirty &&
-    !savingStatus;
+    !deviceBusy;
   const openFeedbackDialog = useSetAtom(feedbackDialogAtom);
 
   const handleExport = form.handleSubmit(async (values) => {
@@ -166,18 +167,10 @@ function ExportView() {
                 transform={sanitizeFileName}
               />
               <ExportScenes disabled={isPending} />
-              {isDirty && (
-                <div className="flex flex-col gap-2 text-sm">
-                  <p>You have unsaved changes. Save them first, so the export includes them.</p>
-                  <button
-                    type="button"
-                    className="btn btn-sm self-start"
-                    disabled={!canEdit}
-                    onClick={save}
-                  >
-                    Save to device
-                  </button>
-                </div>
+              {(isDirty || deviceBusy) && (
+                <p className="text-sm">
+                  Your last changes are not on the device yet. You can export as soon as they are.
+                </p>
               )}
               <Button onClick={handleExport} disabled={isPending || !canExport} className="w-full">
                 Export

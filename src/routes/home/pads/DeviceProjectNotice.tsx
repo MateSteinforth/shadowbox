@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai';
-import { savingStatusAtom } from '~/atoms/editor';
+import { deviceBusyAtom } from '~/atoms/editor';
 import useActiveProject from '~/hooks/useActiveProject';
 
 function DeviceProjectNotice() {
   const { activeProject, openProject, isOtherActive, switchDevice } = useActiveProject();
-  const savingStatus = useAtomValue(savingStatusAtom);
+  const savingStatus = useAtomValue(deviceBusyAtom);
 
   if (!isOtherActive) {
     return null;

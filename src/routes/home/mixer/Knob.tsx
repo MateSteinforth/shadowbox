@@ -29,6 +29,7 @@ function Knob({
   format,
   onChange,
   onReset,
+  onDraft,
 }: {
   label: string;
   ariaLabel?: string;
@@ -39,6 +40,7 @@ function Knob({
   format: (value: number) => string;
   onChange: (value: number) => void;
   onReset?: () => void;
+  onDraft?: (value: number) => void;
 }) {
   const { shown, isDragging, handlers } = useDragValue({
     value,
@@ -48,6 +50,7 @@ function Knob({
     disabled,
     onChange,
     onReset,
+    onDraft,
   });
   const angle = START_ANGLE + (shown / 100) * SWEEP;
   const origin = isBipolar ? 0 : START_ANGLE;

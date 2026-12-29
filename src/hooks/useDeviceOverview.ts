@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { savingStatusAtom } from '~/atoms/editor';
+import { deviceBusyAtom } from '~/atoms/editor';
 import { withDevice } from '~/lib/editor/deviceLock';
 import { loadEditorBase } from '~/lib/editor/doc';
 import { getBpm } from '~/lib/editor/projectSettings';
@@ -33,7 +33,7 @@ async function loadOverview() {
 function useDeviceOverview() {
   const { device } = useDevice();
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
-  const savingStatus = useAtomValue(savingStatusAtom);
+  const savingStatus = useAtomValue(deviceBusyAtom);
 
   return useQuery({
     queryKey: ['device-overview', device?.serial],

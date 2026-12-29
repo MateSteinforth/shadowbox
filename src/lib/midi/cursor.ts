@@ -1,5 +1,6 @@
 import { Group } from '~/types/types';
 import { GROUPS } from '../constants';
+import { withDevice } from '../editor/deviceLock';
 import {
   MIDI_SYSEX_END,
   MIDI_SYSEX_START,
@@ -10,7 +11,7 @@ import {
   TE_SYSEX_FILE,
 } from './constants';
 import { getDeviceInputPort } from './device';
-import { getActiveNode } from './fs';
+import { getActiveNode, setActiveNode } from './fs';
 import { binToString, unpackInPlace } from './utils';
 
 const PROJECTS_NODE = 2000;
@@ -20,6 +21,7 @@ const GROUP_NODE_SIZE = 100;
 const FIRST_GROUP_OFFSET = 200;
 const PROJECT_COUNT = 9;
 const PAD_COUNT = 12;
+const OWN_SELECTION_MS = 500;
 const HEADER_LENGTH = 9;
 const RESPONSE_FLAG_MASK = 0x60;
 const RESPONSE_FLAG = 0x20;
@@ -84,6 +86,56 @@ export function watchCursor(onChange: (cursor: DeviceCursor) => void) {
   input?.addEventListener('midimessage', handleMessage);
 
   return () => input?.removeEventListener('midimessage', handleMessage);
+}
+
+const selectedAt = new Map<Group, number>();
+let wantedGroup: { projectId: number; group: Group } | null = null;
+
+export function wasGroupJustSelected(group: Group) {
+  const at = selectedAt.get(group);
+  return !!wantedGroup || (at !== undefined && performance.now() - at < OWN_SELECTION_MS);
+}
+
+export async function selectGroupOnDevice(projectId: number, group: Group) {
+  const isQueued = !!wantedGroup;
+  wantedGroup = { projectId, group };
+  if (isQueued) {
+    return;
+  }
+  await withDevice(async () => {
+    const wanted = wantedGroup;
+    wantedGroup = null;
+    if (!wanted) {
+      return;
+    }
+    selectedAt.set(wanted.group, performance.now());
+    const groupsNode =
+      FIRST_PROJECT_NODE + (wanted.projectId - 1) * PROJECT_NODE_SIZE + GROUP_NODE_SIZE;
+    const groupIndex = GROUPS.findIndex(({ id }) => id === wanted.group);
+    await setActiveNode(groupsNode, groupsNode + (groupIndex + 1) * GROUP_NODE_SIZE);
+    selectedAt.set(wanted.group, performance.now());
+  });
+}
+
+export async function getSelectedNodes(projectNode: number) {
+  const groupsNode = projectNode + GROUP_NODE_SIZE;
+  const groupNode = await getActiveNode(groupsNode);
+  const padNode = groupNode ? await getActiveNode(groupNode) : null;
+  return { groupsNode, groupNode, padNode };
+}
+
+export async function restoreSelectedNodes({
+  groupsNode,
+  groupNode,
+  padNode,
+}: Awaited<ReturnType<typeof getSelectedNodes>>) {
+  if (!groupNode) {
+    return;
+  }
+  await setActiveNode(groupsNode, groupNode);
+  if (padNode) {
+    await setActiveNode(groupNode, padNode);
+  }
 }
 
 export async function readCursor() {
