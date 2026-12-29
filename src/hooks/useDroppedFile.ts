@@ -1,8 +1,9 @@
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import JSZip from 'jszip';
 import type { DropTargetMonitor } from 'react-dnd';
 import { useDrop } from 'react-dnd';
 import { NativeTypes } from 'react-dnd-html5-backend';
+import { useLocation } from 'wouter-preact';
 import {
   backupProjectIdsAtom,
   backupSkuAtom,
@@ -10,9 +11,9 @@ import {
   droppedProjectFileAtom,
   unzippedBackupAtom,
 } from '~/atoms/droppedProjectFile';
-import { activeViewAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import { isAudioFile } from '~/lib/editor/kit';
+import { PATHS } from '~/lib/paths';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import useDevice from './useDevice';
@@ -28,7 +29,7 @@ function useDroppedFile() {
   const [, setBackupSku] = useAtom(backupSkuAtom);
   const [, setBackupProjectIds] = useAtom(backupProjectIdsAtom);
 
-  const setActiveView = useSetAtom(activeViewAtom);
+  const [, navigate] = useLocation();
   const { addFiles } = useKit();
 
   const openFile = async (file: File) => {
@@ -118,7 +119,7 @@ function useDroppedFile() {
         const item = monitor.getItem() as { files?: File[] };
         const file = item?.files?.[0];
         if (file && isAudioFile(file)) {
-          setActiveView('kits');
+          navigate(PATHS.KITS);
           await addFiles(item.files ?? [], null);
           return;
         }
@@ -133,7 +134,7 @@ function useDroppedFile() {
     [
       addFiles,
       device,
-      setActiveView,
+      navigate,
       setDroppedProjectFile,
       setProjectId,
       setBackupSku,

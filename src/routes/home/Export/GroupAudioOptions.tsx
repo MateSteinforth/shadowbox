@@ -15,7 +15,7 @@ const PROJECT_SLOTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 const TITLE = 'Record real audio of each group';
 const HELPER_TEXT =
-  'Records every group from the device over USB, with effects, and adds it as audio tracks. The MIDI tracks are still there, but muted. Needs a connected EP-133 with OS 2.5 or newer.';
+  'Adds one audio track per group, recorded over USB with effects. The MIDI tracks stay, but muted. Needs a connected EP-133 with OS 2.5 or newer.';
 
 function GroupAudioOptions({ disabled }: { disabled: boolean }) {
   const { control, setValue } = useFormContext<ExportFormValues>();
@@ -38,7 +38,7 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
   const minutes = Math.ceil(estimateStemsSeconds(passes, data?.settings.bpm || 120) / 60);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
       {canRecord ? (
         <CheckboxField<ExportFormValues>
           name="recordGroupAudio"
@@ -57,16 +57,14 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
       )}
 
       {recordGroupAudio && canRecord && (
-        <div className="ml-6 flex flex-col gap-2 text-sm max-w-100">
-          <p>
-            <strong>1.</strong> On the EP-133, set MIDI clock to IN: press SHIFT + ERASE, type 101,
-            press ENTER.
-          </p>
-          <p>
-            <strong>2.</strong> Pick an empty project slot. It is{' '}
-            <strong>overwritten while recording</strong> and restored afterwards. Make a full backup
-            with the EP Sample Tool first.
-          </p>
+        <div className="flex flex-col gap-4 text-sm sm:ml-7">
+          <ol className="flex list-decimal flex-col gap-3 pl-5">
+            <li>Set MIDI clock to IN on the device: press SHIFT + ERASE, type 101, press ENTER.</li>
+            <li>
+              Choose an empty project slot. It is <strong>overwritten while recording</strong> and
+              restored afterwards. Make a full backup first.
+            </li>
+          </ol>
           <SelectField<ExportFormValues>
             name="scratchProjectId"
             disabled={disabled}
@@ -86,7 +84,7 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
           )}
           <p>
             {passes.length > 0
-              ? `${passes.length} recordings in real time, about ${minutes} min. Don't touch the device meanwhile.`
+              ? `${passes.length} recordings in real time, about ${minutes} min.`
               : 'The selected scenes have no notes to record, so only MIDI is exported.'}
           </p>
         </div>

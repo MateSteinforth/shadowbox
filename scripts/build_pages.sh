@@ -11,12 +11,16 @@ OUT="$1"
 mkdir -p "$OUT"
 
 BASE_PATH=/shadowbox/ \
-VITE_SOURCE_URL=/shadowbox/source.tar.gz \
   pnpm exec vite build --outDir "$OUT" --sourcemap false
 
-cp "$OUT/index.html" "$OUT/faq.html"
+for page in faq pads song patterns mixer export backups guide about; do
+  cp "$OUT/index.html" "$OUT/$page.html"
+done
+mkdir "$OUT/pads"
+for page in index play kits samples; do
+  cp "$OUT/index.html" "$OUT/pads/$page.html"
+done
 cp "$OUT/index.html" "$OUT/404.html"
 rm -f "$OUT/_redirects"
 cp LICENSE "$OUT/LICENSE.txt"
 touch "$OUT/.nojekyll"
-git ls-files -co --exclude-standard | while read -r f; do [ -f "$f" ] && echo "$f"; done | tar -czf "$OUT/source.tar.gz" -T -

@@ -1,13 +1,15 @@
 import { useSetAtom } from 'jotai';
-import { activeViewAtom, PatternSelection, patternSelectionAtom } from '~/atoms/editor';
+import { useLocation } from 'wouter-preact';
+import { PatternSelection, patternSelectionAtom } from '~/atoms/editor';
+import { PATHS } from '~/lib/paths';
 
 function useOpenPattern() {
-  const setView = useSetAtom(activeViewAtom);
+  const [, navigate] = useLocation();
   const setSelection = useSetAtom(patternSelectionAtom);
 
   return (selection: PatternSelection) => {
     setSelection(selection);
-    setView('patterns');
+    navigate(PATHS.PATTERNS);
   };
 }
 

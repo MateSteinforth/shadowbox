@@ -1,12 +1,23 @@
+import clsx from 'clsx';
 import { useAtom } from 'jotai';
 import { useRef } from 'preact/hooks';
 import { projectIdAtom } from '~/atoms/project';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useDevice from '~/hooks/useDevice';
+import useEditor from '~/hooks/useEditor';
 import useProjectsList from '~/hooks/useProjectsList';
 
-function EmptyState({ onOpenFile }: { onOpenFile: (file: File) => void }) {
-  const [, setProjectId] = useAtom(projectIdAtom);
+const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
+
+function ProjectPicker({
+  onOpenFile,
+  onChoose,
+}: {
+  onOpenFile: (file: File) => void;
+  onChoose?: () => void;
+}) {
+  const [projectId, setProjectId] = useAtom(projectIdAtom);
+  const { isDirty } = useEditor();
   const appState = useAppState();
   const projects = useProjectsList();
   const { error } = useDevice();
@@ -14,7 +25,7 @@ function EmptyState({ onOpenFile }: { onOpenFile: (file: File) => void }) {
 
   if (appState.includes(APP_STATES.LOADING)) {
     return (
-      <output className="flex h-full flex-col items-center justify-center gap-3">
+      <output className="flex flex-col items-center gap-3">
         <span className="loading loading-spinner loading-lg" />
         <p>Loading project...</p>
       </output>
@@ -23,15 +34,24 @@ function EmptyState({ onOpenFile }: { onOpenFile: (file: File) => void }) {
 
   if (projects.length > 0) {
     return (
-      <div className="mx-auto flex h-full max-w-md flex-col justify-center gap-4">
-        <h1 className="text-center text-xl font-semibold">Choose a project</h1>
+      <div className="flex flex-col gap-4">
+        <h2 className="text-center text-lg font-semibold">Choose a project</h2>
         <div className="grid grid-cols-3 gap-2">
           {projects.map((project) => (
             <button
               type="button"
               key={project.value}
-              className="btn h-16 border-base-300 bg-base-100"
-              onClick={() => setProjectId(project.value)}
+              className={clsx(
+                'btn h-16 min-w-0 px-2',
+                project.value === projectId && 'border-primary! text-primary',
+              )}
+              onClick={() => {
+                const isSame = project.value === projectId;
+                if (isSame || !isDirty || window.confirm(DISCARD_MESSAGE)) {
+                  setProjectId(project.value);
+                  onChoose?.();
+                }
+              }}
             >
               <span className="truncate">{project.label}</span>
             </button>
@@ -42,19 +62,19 @@ function EmptyState({ onOpenFile }: { onOpenFile: (file: File) => void }) {
   }
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-4 text-center">
-      <h1 className="text-xl font-semibold">Connect your EP-133</h1>
-      <p>
+    <div className="flex flex-col items-center gap-3 text-center">
+      <h2 className="text-lg font-semibold">Connect your EP-133</h2>
+      <p className="text-balance">
         {error
           ? 'This browser cannot reach MIDI devices. Use Chrome or Edge on a computer or an Android phone, and allow MIDI access.'
           : 'Plug it in with a USB data cable and allow MIDI access when the browser asks.'}
       </p>
-      <p className="text-sm opacity-70">
-        Without a device you can open a .pak or .ppak backup to view and export it.
-      </p>
-      <button type="button" className="btn" onClick={() => inputRef.current?.click()}>
+      <button type="button" className="btn mt-1" onClick={() => inputRef.current?.click()}>
         Open backup file
       </button>
+      <p className="text-balance text-sm opacity-70">
+        Without a device you can view and export projects from a .pak or .ppak file.
+      </p>
       <input
         ref={inputRef}
         type="file"
@@ -71,4 +91,4 @@ function EmptyState({ onOpenFile }: { onOpenFile: (file: File) => void }) {
   );
 }
 
-export default EmptyState;
+export default ProjectPicker;

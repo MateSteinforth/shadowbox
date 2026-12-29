@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import { JSX } from 'preact';
 import { useId } from 'preact/hooks';
-import IconInfo from '../icons/info.svg?react';
 
 function CheckBox({
   checked,
@@ -21,7 +20,7 @@ function CheckBox({
   const _id = useId();
 
   return (
-    <label className={clsx('flex items-center gap-2 text-sm', className)} htmlFor={_id}>
+    <label className={clsx('flex items-start gap-3 text-sm', className)} htmlFor={_id}>
       <input
         type="checkbox"
         id={_id}
@@ -30,18 +29,10 @@ function CheckBox({
         disabled={disabled}
         className={'checkbox checkbox-sm checkbox-primary'}
       />
-      <span className={clsx('min-w-0', disabled && 'opacity-50')} title={title}>
-        {title}
+      <span className={clsx('flex min-w-0 flex-col gap-0.5', disabled && 'opacity-50')}>
+        <span className="font-medium">{title}</span>
+        {helperText && <span className="opacity-70">{helperText}</span>}
       </span>
-
-      {helperText && (
-        <span
-          className="tooltip tooltip-left before:w-64 before:whitespace-normal sm:tooltip-top"
-          data-tip={helperText}
-        >
-          <IconInfo className="w-4 h-4 opacity-50 cursor-help" />
-        </span>
-      )}
     </label>
   );
 }

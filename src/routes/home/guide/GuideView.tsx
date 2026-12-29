@@ -65,6 +65,18 @@ function GuideView() {
           Official EP-133 manual
         </a>
       </div>
+      <div className="flex max-w-3xl flex-col gap-2">
+        <p>
+          The EP-133 hides most of its functions behind button combos. Two rules explain almost all
+          of them: hold SHIFT and press a button for its second function, or hold a button and use
+          the pads, minus / plus or the knobs to change what it stands for.
+        </p>
+        <p className="opacity-70">
+          How it is organised: the device holds 9 projects. A project has 4 groups (A to D) with 12
+          pads each. Every group has its own patterns, a scene plays one pattern per group, and a
+          song is a list of scenes.
+        </p>
+      </div>
       <Sections sections={combos} />
       {codes.length > 0 && (
         <>

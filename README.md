@@ -2,7 +2,7 @@
 
 Edit your EP-133 projects in the browser and export them to your DAW.
 
-![Song and scene editor](./public/shadowbox.png)
+![Pad editor](./public/shadowbox.png)
 
 **This project is not affiliated with or officially authorized by Teenage Engineering.**
 
@@ -12,14 +12,15 @@ Edit your EP-133 projects in the browser and export them to your DAW.
 
 Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup files, can be viewed and exported.
 
+- **Pads**
+  - **Edit:** trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch, and choose which pads mute each other
+  - **Play:** play the pads or a keyboard over USB, start and stop, tap tempo, and move the effect X/Y live
+  - **Kits:** drop your own audio files onto 12 pads, trim them and send them to the sample slots and pads of a group
+  - **Samples:** listen to, download and delete samples on the device, and find the ones no project uses
 - **Song:** arrange scenes in song order, change which pattern each group plays, duplicate and delete scenes
 - **Patterns:** add, move, resize and delete notes, change velocity, pitch and length, with a piano roll per pad
-- **Pads:** trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch
-- **Mute group:** choose which pads cut each other off
-- **Mixer:** project tempo, 12 fader settings per group, master effect, output compressor and sidechain
-- **Play:** play the pads or a keyboard over USB, start and stop, tap tempo, and move the effect X/Y live
-- **Kits:** drop your own audio files onto 12 pads, trim them and send them to the sample slots and pads of a group
-- **Samples on device:** listen to, download and delete samples, and find the ones no project uses
+- **Mixer:** channel strips with 12 fader settings per group, tempo, master effect, compressor and sidechain
+- **Export:** see [below](#export)
 - **Backups:** every save keeps a copy of the previous version, which you can restore or download. Save or restore the whole device, with samples, as a `.pak` file
 - **Guide:** button combos and system codes, with links to the official manual
 
@@ -38,7 +39,7 @@ pnpm install
 pnpm dev
 ```
 
-Views are listed in `src/routes/home/shell/views.ts`; add an entry there to add a screen.
+Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and an entry to `src/routes/home/shell/views.ts`. Static hosts also need the path in `scripts/build_pages.sh`.
 
 ## Export
 
@@ -86,14 +87,14 @@ You need an EP-133 with OS 2.5 or newer, connected via USB, and a browser that i
 
 1. Make a full backup with the EP Sample Tool.
 2. Set MIDI clock to IN on the device: press SHIFT + ERASE, type 101, press ENTER.
-3. Load the project, click Export and choose Ableton.
+3. Load the project, open Export and choose Ableton.
 4. "Record real audio of each group" is on by default. Select an empty project slot for the temporary copy.
 5. Click Export and don't touch the device until it's done.
 6. Set MIDI clock back to off (SHIFT + ERASE, 100) if you don't need it.
 
 Good to know:
 
-- The selected slot is **temporarily overwritten**. Its content is downloaded as a `.tar` backup first and restored after recording. If restoring fails, the export dialog shows a "Restore slot" button.
+- The selected slot is **temporarily overwritten**. Its content is downloaded as a `.tar` backup first and restored after recording. If restoring fails, the Export page shows a "Restore slot" button.
 - Each group is recorded on its own, so effects that react to the full mix, like the compressor, can sound slightly different.
 - Arrangements loop like scenes do on the device. Effect tails are cut at the end of each scene, but the audio files contain 2 more seconds.
 

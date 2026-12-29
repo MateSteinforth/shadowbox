@@ -1,4 +1,3 @@
-import { clsx } from 'clsx';
 import { useAtomValue } from 'jotai';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { projectIdAtom } from '~/atoms/project';
@@ -31,8 +30,8 @@ function ExportScenes({ disabled = false }: { disabled?: boolean }) {
   };
 
   return (
-    <div className="flex flex-col gap-2 min-w-40">
-      <h4 className="font-semibold">Scenes</h4>
+    <div className="flex flex-col gap-2">
+      <h2 className="font-semibold">Scenes</h2>
       <Controller
         name="allScenes"
         control={control}
@@ -45,22 +44,20 @@ function ExportScenes({ disabled = false }: { disabled?: boolean }) {
           />
         )}
       />
-      <div
-        className={clsx('flex flex-col gap-2 w-full sm:w-50', {
-          'max-h-35 overflow-y-auto': scenes.length > 5,
-        })}
-      >
-        {scenes.map((scene) => (
-          <CheckBox
-            key={scene.name}
-            checked={allScenes || (selectedScenes ?? []).includes(scene.name)}
-            onChange={(checked) => handleSceneToggle(scene.name, checked)}
-            title={getSceneName(scene.name)}
-            disabled={disabled || allScenes}
-            className="ml-4"
-          />
-        ))}
-      </div>
+      {!allScenes && (
+        <div className="flex max-h-60 flex-col gap-2 overflow-y-auto">
+          {scenes.map((scene) => (
+            <CheckBox
+              key={scene.name}
+              checked={(selectedScenes ?? []).includes(scene.name)}
+              onChange={(checked) => handleSceneToggle(scene.name, checked)}
+              title={getSceneName(scene.name)}
+              disabled={disabled}
+              className="ml-4"
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { createFaqStructuredData } from '~/lib/pageStructuredData';
 const faqContent = [
   {
     question: `Is it safe to edit projects on my device?`,
-    answer: `<p>Projects are only written when you press Save. Before every save the app checks the project and keeps a backup in your browser. Afterwards it reads everything back and compares it. You can restore or download these backups on the Backups page.</p><p>Samples are written when you press Send on the Kits page. Overwriting or deleting a sample shows a warning first and cannot be undone, because these backups do not contain samples. Use "Back up everything" on the Backups page to save all projects and samples in one file.</p><p>The project format is not documented by Teenage Engineering, so some risk remains. Make a full backup with the official EP Sample Tool before you start.</p>`,
+    answer: `<p>Projects are only written when you press Save. Before every save the app checks the project and keeps a backup in your browser. Afterwards it reads everything back and compares it. You can restore or download these backups on the Backups page.</p><p>Samples are written when you press Send under Pads, Kits. Overwriting or deleting a sample shows a warning first and cannot be undone, because these backups do not contain samples. Use "Back up everything" on the Backups page to save all projects and samples in one file.</p><p>The project format is not documented by Teenage Engineering, so some risk remains. Make a full backup with the official EP Sample Tool before you start.</p>`,
   },
   {
     question: `Which devices can I use?`,
@@ -18,7 +18,7 @@ const faqContent = [
   },
   {
     question: `Can I export the audio of my tracks?`,
-    answer: `<p>Yes, per group. Choose the Ableton format in the export dialog and enable "Record real audio of each group". The device can only stream one stereo mix over USB, so the app plays every scene once per group and records it in real time, with effects. The recordings are added to the Ableton project as audio tracks, and the MIDI tracks are muted. It works with the EP-133 on OS 2.5 or newer.</p><p>To solo a group, the app temporarily overwrites a project slot of your choice and restores it afterwards. Make a full backup with the official EP Sample Tool first.</p>`,
+    answer: `<p>Yes, per group. Choose the Ableton format on the Export page and enable "Record real audio of each group". The device can only stream one stereo mix over USB, so the app plays every scene once per group and records it in real time, with effects. The recordings are added to the Ableton project as audio tracks, and the MIDI tracks are muted. It works with the EP-133 on OS 2.5 or newer.</p><p>To solo a group, the app temporarily overwrites a project slot of your choice and restores it afterwards. Make a full backup with the official EP Sample Tool first.</p>`,
   },
   {
     question: `My DAW is not supported. What can I do?`,

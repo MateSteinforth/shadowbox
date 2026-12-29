@@ -1,7 +1,9 @@
 import clsx from 'clsx';
-import { useAtom } from 'jotai';
-import { activeViewAtom } from '~/atoms/editor';
-import Icon from '~/components/Icon';
+import { useAtomValue } from 'jotai';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLocation } from 'wouter-preact';
+import { exportBusyAtom } from '~/atoms/editor';
+import { projectIdAtom } from '~/atoms/project';
 import OfflineInformer from '~/components/OfflineInformer';
 import UpdateNotifier from '~/components/UpdateNotifier';
 import Toast from '~/components/ui/Toast';
@@ -11,72 +13,91 @@ import useEditor from '~/hooks/useEditor';
 import useEditorSession from '~/hooks/useEditorSession';
 import useKitStorage from '~/hooks/useKitStorage';
 import { usePageMeta } from '~/hooks/usePageMeta';
+import { PATHS } from '~/lib/paths';
+import ExportView from './Export/ExportView';
 import FeedbackDialog from './FeedbackDialog';
 import RiddimDialog from './RiddimDialog';
-import EmptyState from './shell/EmptyState';
+import IntroPage from './shell/IntroPage';
 import MobileDock from './shell/MobileDock';
+import ProjectPicker from './shell/ProjectPicker';
 import SavingOverlay from './shell/SavingOverlay';
+import SectionTabs from './shell/SectionTabs';
+import SideRail from './shell/SideRail';
 import TopBar from './shell/TopBar';
-import { VIEWS } from './shell/views';
+import { findView } from './shell/views';
 
 function Home() {
+  const [location] = useLocation();
+  const isExportBusy = useAtomValue(exportBusyAtom);
+  const projectId = useAtomValue(projectIdAtom);
+  const { session, canEdit, savingStatus } = useEditor();
+  const appState = useAppState();
+  const { dropRef, openFile } = useDroppedFile();
+  const current = findView(isExportBusy ? PATHS.EXPORT : location);
+  const isExport = current?.view.path === PATHS.EXPORT;
+  const exportProjectId = useRef(projectId);
+  if (!isExportBusy) {
+    exportProjectId.current = projectId;
+  }
+  const [hasOpenedExport, setHasOpenedExport] = useState(isExport);
+
+  useEditorSession();
+  useKitStorage();
   usePageMeta({
-    title: 'Shadowbox: edit and export EP-133 projects',
+    title: current
+      ? `${current.section.label === current.view.label ? '' : `${current.section.label}: `}${current.view.label} | Shadowbox`
+      : 'Shadowbox: edit and export EP-133 projects',
     description:
       'Edit songs, patterns and pads of your EP-133 and export projects to Ableton Live, DAWproject, REAPER or MIDI in your browser. No install; works with WebMIDI.',
     path: '/',
   });
-  useEditorSession();
-  useKitStorage();
-  const [activeView, setActiveView] = useAtom(activeViewAtom);
-  const { session, canEdit, savingStatus } = useEditor();
-  const appState = useAppState();
-  const { dropRef, openFile } = useDroppedFile();
 
-  const view = VIEWS.find(({ id }) => id === activeView) ?? VIEWS[0];
-  const isReady =
-    !view.needsProject || (!!session && appState.includes(APP_STATES.CAN_DISPLAY_PROJECT));
-  const View = view.component;
+  useEffect(() => {
+    if (isExport) {
+      setHasOpenedExport(true);
+    }
+  }, [isExport]);
+
+  const hasProject = !!session && appState.includes(APP_STATES.CAN_DISPLAY_PROJECT);
+  const View = current?.section.component;
+  const isReady = !current?.section.needsProject || hasProject || isExportBusy;
 
   return (
     <div ref={dropRef as any} className="flex h-dvh flex-col">
       <UpdateNotifier />
       <OfflineInformer />
-      <TopBar />
-      <div className="flex min-h-0 flex-1">
-        <nav className="flex w-20 shrink-0 flex-col gap-1 overflow-y-auto border-r border-base-300 bg-base-100 p-2 max-md:hidden">
-          {VIEWS.map(({ id, label, icon }) => (
-            <button
-              type="button"
-              key={id}
-              aria-current={id === view.id ? 'page' : undefined}
-              className={clsx(
-                'btn btn-ghost h-14 shrink-0 flex-col gap-1 px-0 text-xs font-medium',
-                id === view.id && 'btn-active text-primary',
+      {current ? (
+        <>
+          <TopBar />
+          <div className="flex min-h-0 flex-1">
+            <SideRail activePath={current.view.path} />
+            <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+              {current.view.sections.length > 1 && (
+                <SectionTabs view={current.view} activePath={current.section.path} />
               )}
-              onClick={() => setActiveView(id)}
-            >
-              <Icon name={icon} />
-              {label}
-            </button>
-          ))}
-        </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto p-3 md:p-4">
-          {isReady ? (
-            <>
-              {view.needsProject && !canEdit && !savingStatus && (
-                <div className="alert mb-3 py-2 text-sm">
+              {!isReady && (
+                <div className="mx-auto flex min-h-3/4 max-w-md flex-col justify-center">
+                  <ProjectPicker onOpenFile={openFile} />
+                </div>
+              )}
+              {isReady && current.section.isEditor && !canEdit && !savingStatus && (
+                <div className="alert mb-4 py-2 text-sm">
                   View only. Connect an EP-133 to edit its projects.
                 </div>
               )}
-              <View />
-            </>
-          ) : (
-            <EmptyState onOpenFile={openFile} />
-          )}
-        </main>
-      </div>
-      <MobileDock activeView={view.id} onChange={setActiveView} />
+              {isReady && View && !isExport && <View key={current.section.path} />}
+              {(hasOpenedExport || isExport) && (hasProject || isExportBusy) && (
+                <div className={clsx(!isExport && 'hidden')}>
+                  <ExportView key={exportProjectId.current} />
+                </div>
+              )}
+            </main>
+          </div>
+          <MobileDock activePath={current.view.path} />
+        </>
+      ) : (
+        <IntroPage onOpenFile={openFile} />
+      )}
 
       <SavingOverlay />
       <FeedbackDialog />

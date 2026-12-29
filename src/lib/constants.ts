@@ -1,6 +1,5 @@
 export const BASE_URL = import.meta.env.BASE_URL;
 export const HAS_FEEDBACK = !!import.meta.env.VITE_API_URL;
-export const SOURCE_URL: string | undefined = import.meta.env.VITE_SOURCE_URL;
 
 export const SKU_EP133 = 'TE032AS001';
 export const SKU_EP1320 = 'TE032AS005';

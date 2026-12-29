@@ -1,7 +1,7 @@
 import { useAtom, useSetAtom } from 'jotai';
 import { useMemo, useRef, useState } from 'preact/hooks';
+import { useLocation } from 'wouter-preact';
 import {
-  activeViewAtom,
   assignedSoundsAtom,
   kitGroupAtom,
   padSelectionAtom,
@@ -28,6 +28,7 @@ import {
 import { decodePad, getAssignmentChange, getPadFileName, patchPad } from '~/lib/editor/pads';
 import { formatBytes, getFrameCount, getSoundIdFromNode } from '~/lib/editor/samples';
 import { SampleUpload, uploadSamples } from '~/lib/editor/soundWriter';
+import { PATHS } from '~/lib/paths';
 import { DeviceFaultError } from '~/lib/stems/deviceMonitor';
 import { showToast } from '~/lib/toast';
 import { Sound } from '~/types/types';
@@ -48,7 +49,7 @@ function KitBuilder() {
   const [savingStatus, setSavingStatus] = useAtom(savingStatusAtom);
   const setAssignedSounds = useSetAtom(assignedSoundsAtom);
   const setPadSelection = useSetAtom(padSelectionAtom);
-  const setActiveView = useSetAtom(activeViewAtom);
+  const [, navigate] = useLocation();
   const { session, canEdit, apply } = useEditor();
   const { nodes, usedBytes, library, canWrite, applyChanges, error } = useSoundLibrary({
     shouldLoadNames: isWarningOpen,
@@ -176,7 +177,7 @@ function KitBuilder() {
       );
       if (willAssign) {
         setPadSelection({ group, pads: [padIndexes[0]] });
-        setActiveView('pads');
+        navigate(PATHS.PADS);
       }
     } finally {
       setSavingStatus(null);

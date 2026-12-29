@@ -1,7 +1,9 @@
 import clsx from 'clsx';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { JSX } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
+import { Link } from 'wouter-preact';
+import { exportBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import Icon from '~/components/Icon';
 import Select from '~/components/ui/Select';
@@ -9,17 +11,19 @@ import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useEditor from '~/hooks/useEditor';
 import useProject from '~/hooks/useProject';
 import useProjectsList from '~/hooks/useProjectsList';
-import ExportProjectDialog from '../Export/ExportProjectDialog';
+import { BASE_URL } from '~/lib/constants';
+import { PATHS } from '~/lib/paths';
 
 const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
 
 function TopBar() {
   const [projectId, setProjectId] = useAtom(projectIdAtom);
-  const [isExportOpen, setIsExportOpen] = useState(false);
   const { refetch } = useProject(projectId);
   const appState = useAppState();
   const projects = useProjectsList();
   const { isDirty, canEdit, canUndo, canRedo, undo, redo, save, savingStatus } = useEditor();
+  const isExportBusy = useAtomValue(exportBusyAtom);
+  const isLocked = !!savingStatus || isExportBusy;
 
   useEffect(() => {
     if (!isDirty && !savingStatus) {
@@ -64,6 +68,14 @@ function TopBar() {
 
   return (
     <header className="flex items-center gap-1 border-b border-base-300 bg-base-100 px-2 py-2 sm:gap-2 sm:px-4">
+      <Link
+        href={PATHS.INTRO}
+        className="btn btn-ghost btn-sm px-1 sm:mr-2 sm:px-2"
+        aria-label="Shadowbox start page"
+      >
+        <img src={`${BASE_URL}favicon.svg`} alt="" className="size-6" />
+        <span className="font-semibold max-lg:hidden">Shadowbox</span>
+      </Link>
       <Select
         value={projectId}
         onChange={handleProjectChange}
@@ -71,7 +83,7 @@ function TopBar() {
         aria-label="Project"
         size="sm"
         className="w-32 sm:w-44"
-        disabled={!appState.includes(APP_STATES.CAN_SELECT_PROJECT) || !!savingStatus}
+        disabled={!appState.includes(APP_STATES.CAN_SELECT_PROJECT) || isLocked}
       >
         <option value="">Project...</option>
         {projects.map((project) => (
@@ -85,7 +97,7 @@ function TopBar() {
         className="btn btn-ghost btn-sm btn-square"
         aria-label="Reload project from device"
         title="Reload project from device"
-        disabled={!appState.includes(APP_STATES.CAN_RELOAD_PROJECT) || !!savingStatus}
+        disabled={!appState.includes(APP_STATES.CAN_RELOAD_PROJECT) || isLocked}
         onClick={() => {
           if (confirmDiscard()) {
             refetch();
@@ -125,20 +137,7 @@ function TopBar() {
           <Icon name="save" className="size-4" />
           Save
         </button>
-        <button
-          type="button"
-          className="btn btn-sm max-sm:btn-square"
-          aria-label="Export"
-          title={isDirty ? 'Save your changes first' : 'Export'}
-          disabled={!appState.includes(APP_STATES.CAN_EXPORT_PROJECT) || isDirty || !!savingStatus}
-          onClick={() => setIsExportOpen(true)}
-        >
-          <Icon name="export" className="size-4" />
-          <span className="max-sm:hidden">Export</span>
-        </button>
       </div>
-
-      {isExportOpen && <ExportProjectDialog open={true} onOpenChange={setIsExportOpen} />}
     </header>
   );
 }

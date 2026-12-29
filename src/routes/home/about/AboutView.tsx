@@ -1,8 +1,7 @@
 import { useSetAtom } from 'jotai';
 import { Link } from 'wouter-preact';
 import { feedbackDialogAtom } from '~/atoms/feedbackDialog';
-import { BASE_URL, HAS_FEEDBACK, SOURCE_URL } from '~/lib/constants';
-import Donate from '../Donate';
+import { HAS_FEEDBACK } from '~/lib/constants';
 import Inspirations from './Inspirations';
 
 function AboutView() {
@@ -26,13 +25,14 @@ function AboutView() {
       <p>
         This project is not affiliated with or officially authorized by Teenage Engineering. It is
         free software under the{' '}
-        {SOURCE_URL ? (
-          <a className="link" href={`${BASE_URL}LICENSE.txt`}>
-            AGPL-3.0
-          </a>
-        ) : (
-          'AGPL-3.0'
-        )}{' '}
+        <a
+          className="link"
+          href="https://github.com/MateSteinforth/shadowbox/blob/main/LICENSE"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          AGPL-3.0
+        </a>{' '}
         and comes without any warranty.
       </p>
       <Inspirations />
@@ -40,11 +40,6 @@ function AboutView() {
         <Link href="/faq" className="btn btn-sm">
           FAQ
         </Link>
-        {SOURCE_URL && (
-          <a href={SOURCE_URL} className="btn btn-sm">
-            Source code
-          </a>
-        )}
         {HAS_FEEDBACK && (
           <button type="button" className="btn btn-sm" onClick={() => openFeedback(true)}>
             Feedback
@@ -58,7 +53,6 @@ function AboutView() {
         >
           GitHub
         </a>
-        <Donate className="btn btn-sm" />
       </div>
     </div>
   );
