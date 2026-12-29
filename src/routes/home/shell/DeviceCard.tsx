@@ -1,12 +1,12 @@
 import clsx from 'clsx';
+import { useAtomValue } from 'jotai';
+import { litPadsAtom } from '~/atoms/editor';
 import useDevice from '~/hooks/useDevice';
 import useDeviceOverview from '~/hooks/useDeviceOverview';
-import usePlayedNotes from '~/hooks/usePlayedNotes';
 import useSoundLibrary from '~/hooks/useSoundLibrary';
 import { GROUPS } from '~/lib/constants';
 import { GROUP_BACKGROUNDS } from '~/lib/editor/colors';
 import { formatBytes } from '~/lib/editor/samples';
-import { getPadNote } from '~/lib/midi/live';
 
 const PADS = Array.from({ length: 12 }, (_, pad) => pad);
 
@@ -14,7 +14,7 @@ function DeviceCard() {
   const { device } = useDevice();
   const { data, isLoading } = useDeviceOverview();
   const { nodes, usedBytes } = useSoundLibrary({ shouldLoadNames: false });
-  const playedNotes = usePlayedNotes();
+  const litPads = useAtomValue(litPadsAtom);
 
   if (!device) {
     return null;
@@ -62,7 +62,7 @@ function DeviceCard() {
           {GROUPS.map(({ id }) => (
             <div key={id} className="grid grid-cols-3 gap-1">
               {PADS.map((pad) => {
-                const isLit = playedNotes.has(getPadNote(id, pad));
+                const isLit = litPads.has(`${id}-${pad}`);
                 return (
                   <span
                     key={pad}

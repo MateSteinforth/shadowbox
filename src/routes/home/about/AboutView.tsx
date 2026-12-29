@@ -12,7 +12,7 @@ function AboutView() {
       <h1 className="text-xl font-semibold">Shadowbox</h1>
       <p>
         Edit, play, back up and export projects of the EP-133 in your browser. Made by Mate
-        Steinforth.
+        Steinforth with Claude.
       </p>
       <p>
         This project is not affiliated with or officially authorized by Teenage Engineering. It is

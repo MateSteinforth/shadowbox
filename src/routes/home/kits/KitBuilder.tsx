@@ -4,6 +4,7 @@ import { useLocation } from 'wouter-preact';
 import { padGroupAtom, padSelectionAtom, savingStatusAtom } from '~/atoms/editor';
 import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
+import useFollowDevice from '~/hooks/useFollowDevice';
 import useKit from '~/hooks/useKit';
 import useSendSamples from '~/hooks/useSendSamples';
 import useSoundLibrary from '~/hooks/useSoundLibrary';
@@ -52,6 +53,13 @@ function KitBuilder() {
     shouldLoadNames: isWarningOpen,
   });
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useFollowDevice({
+    onPlayed: (_group, index) => {
+      setPlayRequest(0);
+      setSelected(index);
+    },
+  });
 
   const pad = kit[selected];
   const filled = kit.filter((item) => item !== null);

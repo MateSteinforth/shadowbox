@@ -8,6 +8,7 @@ import OfflineInformer from '~/components/OfflineInformer';
 import UpdateNotifier from '~/components/UpdateNotifier';
 import Toast from '~/components/ui/Toast';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
+import useDeviceCursor from '~/hooks/useDeviceCursor';
 import useDroppedFile from '~/hooks/useDroppedFile';
 import useEditor from '~/hooks/useEditor';
 import useEditorSession from '~/hooks/useEditorSession';
@@ -42,6 +43,7 @@ function Home() {
 
   useEditorSession();
   useKitStorage();
+  useDeviceCursor();
   usePageMeta({
     title:
       current.view.path !== PATHS.INTRO

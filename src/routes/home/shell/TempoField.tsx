@@ -11,11 +11,11 @@ function TempoField({
 }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      Tempo
       <input
         key={value}
         type="number"
-        className="input input-sm w-24 tabular-nums"
+        aria-label="Tempo"
+        className="input input-sm w-20 tabular-nums"
         min={MIN_BPM}
         max={MAX_BPM}
         step="any"

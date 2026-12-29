@@ -25,6 +25,7 @@ function PadTileButton({
   pad,
   tile,
   isPressed,
+  isLit,
   disabled = false,
   onPress,
   onHold,
@@ -36,6 +37,7 @@ function PadTileButton({
   pad: number;
   tile: PadTile;
   isPressed: boolean;
+  isLit: boolean;
   disabled?: boolean;
   onPress?: (pad: number, isAdditive: boolean) => void;
   onHold?: (pad: number) => void;
@@ -66,13 +68,15 @@ function PadTileButton({
       ref={dropRef as any}
       type="button"
       aria-pressed={isPressed}
+      data-lit={isLit}
       aria-label={`Pad ${group.toUpperCase()} ${PAD_DISPLAY_FROM_INDEX[pad]} ${tile.name}`}
       disabled={disabled || tile.isMissing}
       className={clsx(
         'relative flex h-24 min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-field border p-2 pl-3 text-left',
         isPressed || isOver
-          ? 'border-primary bg-primary/10 ring-1 ring-primary'
-          : 'border-base-300 bg-base-200',
+          ? clsx('border-primary ring-1 ring-primary', !isLit && 'bg-primary/10')
+          : clsx('border-base-300', !isLit && 'bg-base-200'),
+        isLit && `${GROUP_BACKGROUNDS[group]} text-white`,
         onHold && 'touch-none select-none',
       )}
       onClick={(event) => onPress?.(pad, event.shiftKey || event.metaKey || event.ctrlKey)}

@@ -81,6 +81,10 @@ function SongStrip({
     if (!drag) {
       return;
     }
+    if (event.buttons === 0) {
+      setDrag(null);
+      return;
+    }
     const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
     const isActive = drag.isActive || distance > DRAG_THRESHOLD;
     const to = isActive ? (findPosition(event.clientX, event.clientY) ?? drag.to) : drag.to;

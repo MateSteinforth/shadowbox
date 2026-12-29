@@ -113,7 +113,7 @@ function parseTeenageSysex(bytes: Uint8Array) {
     return;
   }
 
-  msg.rawData = unpackInPlace(bytes.subarray(index, bytes.length - 1));
+  msg.rawData = unpackInPlace(bytes.slice(index, bytes.length - 1));
   msg.string = binToString(msg.rawData);
 
   return msg;

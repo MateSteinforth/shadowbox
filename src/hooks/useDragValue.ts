@@ -58,6 +58,10 @@ function useDragValue({
       if (!drag) {
         return;
       }
+      if (event.buttons === 0) {
+        finish(true);
+        return;
+      }
       const speed = event.shiftKey ? FINE_FACTOR : 1;
       const change = ((drag.y - event.clientY) / travel) * (max - min) * speed;
       dragRef.current = { y: event.clientY, exact: clamp(drag.exact + change) };

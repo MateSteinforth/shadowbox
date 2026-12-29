@@ -1,11 +1,9 @@
 import { useState } from 'preact/hooks';
 import useEditor from '~/hooks/useEditor';
 import { GROUPS } from '~/lib/constants';
-import { getBpm, setBpm } from '~/lib/editor/projectSettings';
 import EffectStrips from './EffectStrips';
 import GroupStrip from './GroupStrip';
 import SidechainSection from './SidechainSection';
-import TempoField from './TempoField';
 
 function MixerView() {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -40,13 +38,6 @@ function MixerView() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {settings && (
-          <TempoField
-            value={getBpm(settings)}
-            disabled={!canEdit}
-            onChange={(bpm) => changeSettings((current) => setBpm(current, bpm))}
-          />
-        )}
         {settings && (
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input

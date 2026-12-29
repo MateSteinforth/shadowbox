@@ -2,9 +2,13 @@ import { useAtom } from 'jotai';
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { padSelectionAtom } from '~/atoms/editor';
+import useActiveProject from '~/hooks/useActiveProject';
 import useEditor from '~/hooks/useEditor';
+import useFollowDevice from '~/hooks/useFollowDevice';
+import usePadAudition from '~/hooks/usePadAudition';
 import usePadDrop from '~/hooks/usePadDrop';
 import usePadTiles from '~/hooks/usePadTiles';
+import { PlayheadRequest } from '~/hooks/usePlayhead';
 import useWaveform from '~/hooks/useWaveform';
 import { GROUPS, PAD_DISPLAY_FROM_INDEX } from '~/lib/constants';
 import { getPad } from '~/lib/editor/doc';
@@ -19,6 +23,7 @@ import { getFrameCount } from '~/lib/editor/samples';
 import { noteNumberToName } from '~/lib/parsers';
 import { getPadDisplayName } from '~/lib/utils';
 import { Group } from '~/types/types';
+import DeviceProjectNotice from './DeviceProjectNotice';
 import PadsLayout from './PadsLayout';
 import SamplePicker from './SamplePicker';
 import SettingSlider from './SettingSlider';
@@ -49,7 +54,8 @@ function formatPan(value: number) {
 }
 
 function PadsView() {
-  const { doc, sounds, canEdit, savingStatus, apply } = useEditor();
+  const { isOtherActive } = useActiveProject();
+  const { session, doc, sounds, canEdit, savingStatus, apply } = useEditor();
   const [selection, setSelection] = useAtom(padSelectionAtom);
   const [isMultiSelect, setIsMultiSelect] = useState(false);
   const [isMuteMode, setIsMuteMode] = useState(false);
@@ -57,6 +63,46 @@ function PadsView() {
   const { group } = selection;
   const getTiles = usePadTiles();
   const padDrop = usePadDrop();
+  const { hasChanges, playOnDevice, canPlayOnDevice } = usePadAudition();
+  const [playRequest, setPlayRequest] = useState({ key: '', count: 0 });
+  const [playhead, setPlayhead] = useState<PlayheadRequest | null>(null);
+
+  const getAuditionKey = (pad: number) => {
+    const raw = doc ? getPad(doc, group, pad) : null;
+    return `${group}-${pad}-${raw ? decodePad(raw).soundId : 0}`;
+  };
+
+  const showPlayhead = (playedGroup: Group, pad: number) => {
+    const saved = session ? getPad(session.base.doc, playedGroup, pad) : null;
+    const current = doc ? getPad(doc, playedGroup, pad) : null;
+    const pads = saved && current ? { saved: decodePad(saved), current: decodePad(current) } : null;
+    const isPredictable =
+      !isOtherActive &&
+      pads?.saved.soundId === pads?.current.soundId &&
+      pads?.saved.stretch === 'off' &&
+      (pads.saved.playMode === 'oneshot' || pads.saved.release === 255);
+    setPlayhead(
+      pads && isPredictable
+        ? {
+            from: pads.saved.trimStart,
+            to: pads.saved.trimStart + pads.saved.trimLength,
+            speed: 2 ** (pads.saved.pitch / 12),
+          }
+        : null,
+    );
+  };
+
+  const audition = (pad: number) => {
+    if (playOnDevice(group, pad)) {
+      setPlayRequest({ key: '', count: 0 });
+      showPlayhead(group, pad);
+      return;
+    }
+    setPlayhead(null);
+    setPlayRequest((current) => ({ key: getAuditionKey(pad), count: current.count + 1 }));
+  };
+
+  useFollowDevice({ isEnabled: !isMultiSelect && !isMuteMode, onPlayed: showPlayhead });
 
   const records = doc
     ? selection.pads.flatMap((pad) => {
@@ -91,6 +137,7 @@ function PadsView() {
   const handlePress = (pad: number, isAdditive: boolean) => {
     if (!isMultiSelect && !isAdditive) {
       setSelection({ group, pads: [pad] });
+      audition(pad);
       return;
     }
     const pads = selection.pads.includes(pad)
@@ -153,6 +200,12 @@ function PadsView() {
     selection.pads.length === 1
       ? `Pad ${getPadDisplayName(group, selection.pads[0])}`
       : `${selection.pads.length} pads`;
+  const soundSource =
+    canPlayOnDevice && !hasChanges(group, selection.pads[0])
+      ? 'Tap plays on the device'
+      : canEdit && hasChanges(group, selection.pads[0])
+        ? 'Not saved: tap plays the trim in the browser'
+        : 'Tap plays in the browser';
   const frames = waveform?.peaks.length ?? 0;
   const trimStart = Math.min(settings?.trimStart ?? 0, frames);
   const trimEnd = Math.min(trimStart + (settings?.trimLength ?? 0), frames);
@@ -183,6 +236,7 @@ function PadsView() {
         </div>
       }
     >
+      <DeviceProjectNotice />
       {!canEdit && !savingStatus && (
         <div className="alert py-2 text-sm">View only. Connect an EP-133 to edit its projects.</div>
       )}
@@ -200,6 +254,9 @@ function PadsView() {
                       : 'No sample'}
                 </p>
               </div>
+              {records.length === 1 && settings.soundId > 0 && (
+                <span className="text-sm opacity-70">{soundSource}</span>
+              )}
               {canEdit && (
                 <button type="button" className="btn btn-sm" onClick={() => setIsPickerOpen(true)}>
                   {settings.soundId ? 'Change sample' : 'Choose sample'}
@@ -217,6 +274,10 @@ function PadsView() {
                 start={trimStart}
                 end={trimEnd}
                 disabled={!canEdit}
+                playRequest={
+                  playRequest.key === getAuditionKey(selection.pads[0]) ? playRequest.count : 0
+                }
+                playhead={playhead}
                 onChange={(range) =>
                   change({ trimStart: range.start, trimLength: range.end - range.start })
                 }

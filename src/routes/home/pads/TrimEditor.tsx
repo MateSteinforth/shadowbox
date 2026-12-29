@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import Icon from '~/components/Icon';
+import usePlayhead, { PlayheadRequest } from '~/hooks/usePlayhead';
 import useSamplePlayer from '~/hooks/useSamplePlayer';
 import { Waveform } from '~/lib/editor/samples';
 
@@ -26,6 +27,7 @@ function TrimEditor({
   end,
   disabled,
   playRequest = 0,
+  playhead = null,
   gain = 1,
   markers = [],
   render,
@@ -37,6 +39,7 @@ function TrimEditor({
   end: number;
   disabled: boolean;
   playRequest?: number;
+  playhead?: PlayheadRequest | null;
   gain?: number;
   markers?: number[];
   render?: (range: Range) => Float32Array<ArrayBuffer>[];
@@ -47,10 +50,12 @@ function TrimEditor({
   const [activeHandle, setActiveHandle] = useState<Handle>('start');
   const [width, setWidth] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+  const dragRef = useRef<{ handle: Handle; range: Range } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const samples = waveform.peaks;
   const { position, isPlaying, play, stop } = useSamplePlayer();
+  const devicePosition = usePlayhead(playhead, sampleRate);
   const playedRef = useRef({ start: 0, speed: 1 });
   const range = draft ?? { start, end };
   const frames = samples.length;
@@ -147,6 +152,14 @@ function TrimEditor({
     }
   };
 
+  const finishDrag = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (drag) {
+      commit(drag.range);
+    }
+  };
+
   const renderHandle = (handle: Handle) => (
     <div
       role="slider"
@@ -163,21 +176,34 @@ function TrimEditor({
       )}
       style={{ left: range[handle] / framesPerPixel }}
       onPointerDown={(event) => {
+        if (event.button !== 0) {
+          return;
+        }
+        event.preventDefault();
+        event.currentTarget.focus();
         event.currentTarget.setPointerCapture(event.pointerId);
+        dragRef.current = { handle, range };
         setActiveHandle(handle);
         setDraft(range);
       }}
       onPointerMove={(event) => {
-        if (draft) {
-          setDraft(moveHandle(handle, getFrame(event)));
+        if (dragRef.current?.handle !== handle) {
+          return;
         }
-      }}
-      onPointerUp={() => {
-        if (draft) {
-          commit(draft);
+        if (event.buttons === 0) {
+          finishDrag();
+          return;
         }
+        const next = moveHandle(handle, getFrame(event));
+        dragRef.current = { handle, range: next };
+        setDraft(next);
       }}
-      onPointerCancel={() => setDraft(null)}
+      onPointerUp={finishDrag}
+      onLostPointerCapture={finishDrag}
+      onPointerCancel={() => {
+        dragRef.current = null;
+        setDraft(null);
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
           return;
@@ -258,6 +284,13 @@ function TrimEditor({
               <span className="bg-secondary px-1 text-xs text-secondary-content">{index + 1}</span>
             </div>
           ))}
+          {position === null && devicePosition !== null && (
+            <div
+              data-testid="device-playhead"
+              className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
+              style={{ left: devicePosition / framesPerPixel }}
+            />
+          )}
           {position !== null && (
             <div
               className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"

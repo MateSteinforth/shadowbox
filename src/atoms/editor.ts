@@ -22,6 +22,19 @@ export type PadSelection = {
   pads: number[];
 };
 
+export type PadPosition = {
+  group: Group;
+  pad: number;
+};
+
+export type DevicePadHit = {
+  group: Group;
+  pad: number | null;
+  isPlayed: boolean;
+};
+
+export const litPadsAtom = atom<Set<string>>(new Set<string>());
+export const devicePadHitAtom = atom<DevicePadHit | null>(null);
 export const editorSessionAtom = atom<EditorSession | null>(null);
 export const savingStatusAtom = atom<string | null>(null);
 export const cancelSavingAtom = atom<{ cancel: () => void } | null>(null);

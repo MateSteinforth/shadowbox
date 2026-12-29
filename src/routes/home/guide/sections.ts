@@ -19,7 +19,7 @@ export const APP_SECTIONS: AppSection[] = [
     path: PATHS.PLAY,
     icon: 'pads',
     title: 'Pads: Play',
-    text: 'Play the connected device from the screen or your keyboard, with chords, tempo and live effect.',
+    text: 'Play the connected device from the screen or your keyboard, with chords and the live effect. Start, stop and tempo are in the bar at the top of every page.',
   },
   {
     path: PATHS.KITS,
@@ -49,7 +49,7 @@ export const APP_SECTIONS: AppSection[] = [
     path: PATHS.MIXER,
     icon: 'mixer',
     title: 'Mixer',
-    text: 'Set tempo, the level and sound of each group, the master effect, compressor and sidechain.',
+    text: 'Set the level and sound of each group, the master effect, compressor and sidechain.',
   },
   {
     path: PATHS.EXPORT,

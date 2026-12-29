@@ -1,7 +1,7 @@
 import clsx from 'clsx';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { ComponentChildren } from 'preact';
-import { padGroupAtom } from '~/atoms/editor';
+import { litPadsAtom, padGroupAtom } from '~/atoms/editor';
 import { TEFileNode } from '~/lib/midi/types';
 import GroupTabs from '../GroupTabs';
 import PadGrid from './PadGrid';
@@ -28,6 +28,7 @@ function PadsLayout({
   onDropSample?: (pad: number, node: TEFileNode) => void;
 }) {
   const [group, setGroup] = useAtom(padGroupAtom);
+  const litPads = useAtomValue(litPadsAtom);
 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start">
@@ -41,7 +42,13 @@ function PadsLayout({
         <div className="mb-3">
           <GroupTabs value={group} onChange={setGroup} />
         </div>
-        <PadGrid group={group} tiles={tiles} pressed={pressed} {...padEvents} />
+        <PadGrid
+          group={group}
+          tiles={tiles}
+          pressed={pressed}
+          lit={(pad) => litPads.has(`${group}-${pad}`)}
+          {...padEvents}
+        />
         {controls && <div className="mt-3">{controls}</div>}
       </section>
       <div className="flex min-w-0 flex-col gap-4">{children}</div>

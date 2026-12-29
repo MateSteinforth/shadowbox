@@ -5,6 +5,7 @@ import { Sound } from '~/types/types';
 import { withDevice } from './deviceLock';
 
 export const SAMPLE_DRAG_TYPE = 'sample';
+export const DEVICE_SAMPLE_RATE = 46875;
 const BYTES_PER_SAMPLE = 2;
 
 export function getFrameCount(sound: Sound) {

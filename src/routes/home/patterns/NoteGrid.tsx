@@ -170,6 +170,10 @@ function NoteGrid({
   };
 
   const handleAreaMove = (event: PointerEvent) => {
+    if (marquee && event.buttons === 0) {
+      setMarquee(null);
+      return;
+    }
     if (!marquee || disabled || (event.pointerType === 'touch' && !isSelecting)) {
       return;
     }
@@ -223,6 +227,10 @@ function NoteGrid({
     !!drag && (drag.id === id || (selected.has(id) && selected.has(drag.id)));
 
   const handlePointerMove = (event: PointerEvent) => {
+    if (drag && event.buttons === 0) {
+      setDrag(null);
+      return;
+    }
     if (!drag || disabled) {
       return;
     }

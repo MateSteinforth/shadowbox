@@ -13,6 +13,7 @@ import useEditor from '~/hooks/useEditor';
 import useProject from '~/hooks/useProject';
 import useProjectsList from '~/hooks/useProjectsList';
 import { PATHS } from '~/lib/paths';
+import TransportBar from './TransportBar';
 
 const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
 
@@ -67,7 +68,7 @@ function TopBar() {
   };
 
   return (
-    <header className="flex items-center gap-1 border-b border-base-300 bg-base-100 px-2 py-1 sm:gap-2 sm:px-4">
+    <header className="flex items-center max-md:flex-wrap gap-1 border-b border-base-300 bg-base-100 px-2 py-1 sm:gap-2 sm:px-4">
       <Link
         href={PATHS.INTRO}
         className="btn btn-ghost h-10 px-1 sm:mr-2 sm:px-2"
@@ -106,6 +107,8 @@ function TopBar() {
       >
         <Icon name="reload" className="size-4" />
       </button>
+
+      <TransportBar />
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <button

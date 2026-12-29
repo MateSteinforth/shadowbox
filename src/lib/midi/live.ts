@@ -17,6 +17,10 @@ const FIRST_NOTE = 36;
 const PADS_PER_GROUP = 12;
 const NOTE_OFFSETS = [9, 10, 11, 6, 7, 8, 3, 4, 5, 0, 1, 2];
 
+const OWN_NOTE_MS = 300;
+
+let lastNoteSentAt = Number.NEGATIVE_INFINITY;
+
 export const CONTROLS = {
   VIBRATO: 1,
   EFFECT_X: 12,
@@ -29,7 +33,21 @@ export function getPadNote(group: Group, pad: number) {
   return FIRST_NOTE + groupIndex * PADS_PER_GROUP + NOTE_OFFSETS[pad];
 }
 
+export function getPadFromNote(note: number) {
+  const index = note - FIRST_NOTE;
+  const group = GROUPS[Math.floor(index / PADS_PER_GROUP)];
+  if (index < 0 || !group) {
+    return null;
+  }
+  return { group: group.id, pad: NOTE_OFFSETS.indexOf(index % PADS_PER_GROUP) };
+}
+
+export function wasNoteJustSent() {
+  return performance.now() - lastNoteSentAt < OWN_NOTE_MS;
+}
+
 export function sendNoteOn(note: number, velocity: number) {
+  lastNoteSentAt = performance.now();
   getDeviceOutputPort()?.send([NOTE_ON, note, velocity]);
 }
 

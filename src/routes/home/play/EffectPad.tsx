@@ -43,7 +43,7 @@ function EffectPad({ disabled }: { disabled: boolean }) {
       type="button"
       aria-label={`Effect X ${position.x}, Y ${position.y}. Use the arrow keys to change.`}
       disabled={disabled}
-      className="relative h-48 w-full cursor-crosshair touch-none overflow-hidden rounded-field border border-base-300 bg-base-200 disabled:opacity-50"
+      className="relative h-40 w-full cursor-crosshair touch-none overflow-hidden rounded-field border border-base-300 bg-base-200 disabled:opacity-50"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         moveTo(event, event.currentTarget);
