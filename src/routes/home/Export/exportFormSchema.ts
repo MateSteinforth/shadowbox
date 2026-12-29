@@ -3,6 +3,7 @@ import { ExportFormatId } from '../../../types/types';
 
 const FORMAT_IDS: [ExportFormatId, ...ExportFormatId[]] = [
   'ableton',
+  'wav',
   'dawproject',
   'midi',
   'reaper',
@@ -26,6 +27,8 @@ export const exportFormSchema = z.object({
   recordGroupAudio: z.boolean(),
   scratchProjectId: z.string(),
 });
+
+export const AUDIO_FORMATS: ExportFormatId[] = ['ableton', 'wav'];
 
 export type ExportFormValues = z.infer<typeof exportFormSchema>;
 

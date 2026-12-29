@@ -19,7 +19,12 @@ import { ExportFormatId } from '~/types/types';
 import ExportOptions from './ExportOptions';
 import ExportResult from './ExportResult';
 import ExportScenes from './ExportScenes';
-import { ExportFormValues, exportFormSchema, PERSISTED_FIELDS } from './exportFormSchema';
+import {
+  AUDIO_FORMATS,
+  ExportFormValues,
+  exportFormSchema,
+  PERSISTED_FIELDS,
+} from './exportFormSchema';
 import FormatPicker from './FormatPicker';
 import GroupAudioOptions from './GroupAudioOptions';
 
@@ -31,6 +36,7 @@ function sanitizeFileName(value: string): string {
 
 const NOTES: Record<ExportFormatId, string> = {
   ableton: `The exported project will not sound exactly like the device. Record the real audio below if you want that.`,
+  wav: `Real recordings of the device with effects, one WAV file per group. They all start at zero and have the same length, so you can drop them into any DAW and they line up.`,
   dawproject: `DAWproject cannot store samplers, so you have to load the samples in your DAW yourself.`,
   midi: `Only notes, plus the samples as separate files. You have to load the samples in your DAW yourself.`,
   reaper: `The samples are loaded with basic sampler settings.`,
@@ -79,7 +85,9 @@ function ExportView() {
   const canRecordGroupAudio = useCanRecordGroupAudio();
   const groupAudioPasses = useGroupAudioPasses(allScenes, selectedScenes);
   const willRecord =
-    format === 'ableton' && recordGroupAudio && canRecordGroupAudio && groupAudioPasses.length > 0;
+    (format === 'wav' || (format === 'ableton' && recordGroupAudio)) &&
+    canRecordGroupAudio &&
+    groupAudioPasses.length > 0;
   const needsScratchProject = willRecord && (!scratchProjectId || scratchProjectId === projectId);
 
   const {
@@ -99,6 +107,7 @@ function ExportView() {
     (allScenes || (selectedScenes?.length ?? 0) > 0) &&
     trimmedName.length > 0 &&
     !needsScratchProject &&
+    (format !== 'wav' || willRecord) &&
     !isDeviceLocked &&
     !isDirty &&
     !savingStatus;
@@ -128,20 +137,22 @@ function ExportView() {
         <h1 className="text-xl font-semibold">Export project</h1>
         <FormatPicker disabled={isPending} />
         <p className="max-w-3xl text-sm opacity-70">
-          {willRecord ? GROUP_AUDIO_NOTE : NOTES[format]}
+          {willRecord && format === 'ableton' ? GROUP_AUDIO_NOTE : NOTES[format]}
         </p>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
           <div className="flex min-w-0 flex-col gap-5">
-            {format === 'ableton' && (
+            {AUDIO_FORMATS.includes(format) && (
               <section className={CARD} aria-label="Real audio">
                 <GroupAudioOptions disabled={isPending} />
               </section>
             )}
-            <section className={CARD}>
-              <h2 className="font-semibold">Options</h2>
-              <ExportOptions disabled={isPending} />
-            </section>
+            {format !== 'wav' && (
+              <section className={CARD}>
+                <h2 className="font-semibold">Options</h2>
+                <ExportOptions disabled={isPending} />
+              </section>
+            )}
           </div>
 
           <div className="flex min-w-0 flex-col gap-5">

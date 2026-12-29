@@ -7,11 +7,12 @@ import BackupsView from '../backups/BackupsView';
 import ExportView from '../Export/ExportView';
 import GuideView from '../guide/GuideView';
 import KitBuilder from '../kits/KitBuilder';
-import SampleLibrary from '../kits/SampleLibrary';
+import SamplesView from '../kits/SamplesView';
 import MixerView from '../mixer/MixerView';
 import PadsView from '../pads/PadsView';
 import PatternsView from '../patterns/PatternsView';
 import PlayView from '../play/PlayView';
+import IntroPage from './IntroPage';
 
 export type ViewSection = {
   path: string;
@@ -46,12 +47,19 @@ function createView(
 const EDITOR = { needsProject: true, isEditor: true };
 
 export const VIEWS: AppView[] = [
+  createView('Start', 'home', PATHS.INTRO, IntroPage),
   {
     label: 'Pads',
     icon: 'pads',
     path: PATHS.PADS,
     sections: [
-      { path: PATHS.PADS, label: 'Edit', component: PadsView, ...EDITOR },
+      {
+        path: PATHS.PADS,
+        label: 'Edit',
+        needsProject: true,
+        isEditor: false,
+        component: PadsView,
+      },
       {
         path: PATHS.PLAY,
         label: 'Play',
@@ -71,7 +79,7 @@ export const VIEWS: AppView[] = [
         label: 'Samples',
         needsProject: false,
         isEditor: false,
-        component: SampleLibrary,
+        component: SamplesView,
       },
     ],
   },
@@ -85,12 +93,13 @@ export const VIEWS: AppView[] = [
 ];
 
 export function findView(location: string) {
-  const path = location.replace(/\/+$/, '');
+  const path = location.replace(/\/+$/, '') || PATHS.INTRO;
   for (const view of VIEWS) {
     const section = view.sections.find((item) => item.path === path);
     if (section) {
       return { view, section };
     }
   }
-  return null;
+  const [view] = VIEWS;
+  return { view, section: view.sections[0] };
 }

@@ -26,7 +26,7 @@ function midiTransformer(data: ProjectRawData, exporterParams: ExporterParams) {
     ) * TICKS_PER_BEAT;
 
   scenes.forEach((scene) => {
-    const sceneMaxBars = Math.max(...scene.patterns.map((p) => p.bars));
+    const sceneMaxBars = Math.max(...scene.patterns.map((p) => p.bars), 1);
     scene.patterns.forEach((pattern) => {
       let track = midiTracks.find((t) => t.padCode === pattern.pad);
       if (!track) {
@@ -42,23 +42,17 @@ function midiTransformer(data: ProjectRawData, exporterParams: ExporterParams) {
         midiTracks.push(track);
       }
 
-      track.notes.push(
-        ...pattern.notes.map((note) => ({
-          ...note,
-          position: note.position + offset * barLength,
-        })),
-      );
-
+      const patternBars = Math.max(1, pattern.bars);
       // copy pattern for the rest of the scene
-      if (pattern.bars < sceneMaxBars) {
-        for (let ofs = offset + pattern.bars; ofs < offset + sceneMaxBars; ofs++) {
-          track.notes.push(
-            ...pattern.notes.map((note) => ({
+      for (let bar = 0; bar < sceneMaxBars; bar += patternBars) {
+        track.notes.push(
+          ...pattern.notes
+            .filter((note) => note.position + bar * barLength < sceneMaxBars * barLength)
+            .map((note) => ({
               ...note,
-              position: note.position + ofs * barLength,
+              position: note.position + (offset + bar) * barLength,
             })),
-          );
-        }
+        );
       }
     });
 

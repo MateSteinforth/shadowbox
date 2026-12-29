@@ -4,8 +4,8 @@ import {
   droppedBackupFileAtom,
   droppedProjectFileAtom,
 } from '~/atoms/droppedProjectFile';
+import { DROPPED_FILE_ID } from '~/lib/constants';
 import useDevice from './useDevice';
-import { DROPPED_FILE_ID } from './useDroppedFile';
 
 export type ProjectOption = {
   value: string;

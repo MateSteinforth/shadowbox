@@ -5,17 +5,13 @@ import { projectIdAtom } from '~/atoms/project';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
+import useOpenFile from '~/hooks/useOpenFile';
 import useProjectsList from '~/hooks/useProjectsList';
 
 const DISCARD_MESSAGE = 'You have unsaved changes. Discard them?';
 
-function ProjectPicker({
-  onOpenFile,
-  onChoose,
-}: {
-  onOpenFile: (file: File) => void;
-  onChoose?: () => void;
-}) {
+function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
+  const openFile = useOpenFile();
   const [projectId, setProjectId] = useAtom(projectIdAtom);
   const { isDirty } = useEditor();
   const appState = useAppState();
@@ -83,7 +79,7 @@ function ProjectPicker({
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
           if (file) {
-            onOpenFile(file);
+            openFile(file);
           }
         }}
       />

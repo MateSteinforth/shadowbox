@@ -26,6 +26,10 @@ export const EXPORT_FORMATS: ExportFormat[] = [
     value: 'ableton',
   },
   {
+    name: 'WAV stems',
+    value: 'wav',
+  },
+  {
     name: 'DAWproject',
     value: 'dawproject',
   },
@@ -49,6 +53,8 @@ async function getExporterFn(format: ExportFormatId): Promise<Exporter> {
   switch (format) {
     case 'ableton':
       return (await import('../lib/exporters/ableton')).default;
+    case 'wav':
+      return (await import('../lib/exporters/wav')).default;
     case 'dawproject':
       return (await import('../lib/exporters/dawProject')).default;
     case 'midi':
@@ -122,7 +128,7 @@ function useExportProject() {
       );
 
       let groupAudio: GroupAudioClip[] | undefined;
-      if (format === 'ableton' && recordGroupAudio) {
+      if ((format === 'ableton' || format === 'wav') && recordGroupAudio) {
         groupAudio = await stemRecorder.record({
           sourceProjectId: Number(projectId),
           scratchProjectId: Number(scratchProjectId),

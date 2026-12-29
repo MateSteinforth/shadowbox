@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
 import { useEffect } from 'preact/hooks';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -11,6 +12,9 @@ import useProject from '~/hooks/useProject';
 import { estimateStemsSeconds } from '~/lib/stems';
 import { ExportFormValues } from './exportFormSchema';
 
+const WAV_TEXT =
+  'The device plays every scene once per group while this app records it over USB. Needs a connected EP-133 with OS 2.5 or newer.';
+
 const PROJECT_SLOTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 const TITLE = 'Record real audio of each group';
@@ -20,6 +24,7 @@ const HELPER_TEXT =
 function GroupAudioOptions({ disabled }: { disabled: boolean }) {
   const { control, setValue } = useFormContext<ExportFormValues>();
   const recordGroupAudio = useWatch({ control, name: 'recordGroupAudio' });
+  const isWav = useWatch({ control, name: 'format' }) === 'wav';
   const allScenes = useWatch({ control, name: 'allScenes' });
   const selectedScenes = useWatch({ control, name: 'selectedScenes' });
   const scratchProjectId = useWatch({ control, name: 'scratchProjectId' });
@@ -39,14 +44,24 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {canRecord ? (
+      {isWav && (
+        <div className="flex flex-col gap-1 text-sm">
+          <h2 className="text-base font-semibold">Recording</h2>
+          <p className="opacity-70">{WAV_TEXT}</p>
+          {!canRecord && (
+            <p className="text-error">Connect an EP-133 and choose one of its projects.</p>
+          )}
+        </div>
+      )}
+      {!isWav && canRecord && (
         <CheckboxField<ExportFormValues>
           name="recordGroupAudio"
           title={TITLE}
           disabled={disabled}
           helperText={HELPER_TEXT}
         />
-      ) : (
+      )}
+      {!isWav && !canRecord && (
         <CheckBox
           checked={false}
           onChange={() => {}}
@@ -56,8 +71,8 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
         />
       )}
 
-      {recordGroupAudio && canRecord && (
-        <div className="flex flex-col gap-4 text-sm sm:ml-7">
+      {(isWav || recordGroupAudio) && canRecord && (
+        <div className={clsx('flex flex-col gap-4 text-sm', !isWav && 'sm:ml-7')}>
           <ol className="flex list-decimal flex-col gap-3 pl-5">
             <li>Set MIDI clock to IN on the device: press SHIFT + ERASE, type 101, press ENTER.</li>
             <li>
@@ -79,13 +94,15 @@ function GroupAudioOptions({ disabled }: { disabled: boolean }) {
           </SelectField>
           {!scratchProjectId && passes.length > 0 && (
             <p className="text-error">
-              Select a slot to export, or untick this option to export without audio.
+              {isWav
+                ? 'Select a slot to export.'
+                : 'Select a slot to export, or untick this option to export without audio.'}
             </p>
           )}
           <p>
             {passes.length > 0
               ? `${passes.length} recordings in real time, about ${minutes} min.`
-              : 'The selected scenes have no notes to record, so only MIDI is exported.'}
+              : `The selected scenes have no notes to record${isWav ? '.' : ', so only MIDI is exported.'}`}
           </p>
         </div>
       )}

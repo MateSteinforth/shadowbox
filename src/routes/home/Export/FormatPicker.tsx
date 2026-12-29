@@ -6,6 +6,7 @@ import { ExportFormValues } from './exportFormSchema';
 
 const DESCRIPTIONS: Record<ExportFormatId, string> = {
   ableton: 'Full project with samplers and real audio',
+  wav: 'Real audio of each group, for any DAW',
   dawproject: 'Bitwig, Studio One, Cubase',
   midi: 'Opens in any DAW',
   reaper: 'Project with samples',
@@ -17,7 +18,7 @@ function FormatPicker({ disabled }: { disabled: boolean }) {
   const format = useWatch({ control, name: 'format' });
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
       {EXPORT_FORMATS.map(({ name, value }) => (
         <button
           type="button"

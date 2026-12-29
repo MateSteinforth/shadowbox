@@ -52,3 +52,5 @@ export const EFFECTS = {
 };
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+export const DROPPED_FILE_ID = '10';

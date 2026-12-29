@@ -32,4 +32,7 @@ export const patternSelectionAtom = atom<PatternSelection>({ group: 'a', index: 
 export const padSelectionAtom = atom<PadSelection>({ group: 'a', pads: [0] });
 export const kitAtom = atom<Kit>(EMPTY_KIT);
 export const kitSelectionAtom = atom<number>(0);
-export const kitGroupAtom = atom<Group>('a');
+export const padGroupAtom = atom(
+  (get) => get(padSelectionAtom).group,
+  (_get, set, group: Group) => set(padSelectionAtom, { group, pads: [0] }),
+);

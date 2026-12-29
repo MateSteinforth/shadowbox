@@ -1,9 +1,12 @@
 import { useAtom } from 'jotai';
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { padSelectionAtom } from '~/atoms/editor';
 import useEditor from '~/hooks/useEditor';
+import usePadDrop from '~/hooks/usePadDrop';
+import usePadTiles from '~/hooks/usePadTiles';
 import useWaveform from '~/hooks/useWaveform';
-import { GROUPS } from '~/lib/constants';
+import { GROUPS, PAD_DISPLAY_FROM_INDEX } from '~/lib/constants';
 import { getPad } from '~/lib/editor/doc';
 import {
   decodePad,
@@ -16,9 +19,7 @@ import { getFrameCount } from '~/lib/editor/samples';
 import { noteNumberToName } from '~/lib/parsers';
 import { getPadDisplayName } from '~/lib/utils';
 import { Group } from '~/types/types';
-import GroupTabs from '../GroupTabs';
-import PadGrid from './PadGrid';
-import { PadTile } from './PadTileButton';
+import PadsLayout from './PadsLayout';
 import SamplePicker from './SamplePicker';
 import SettingSlider from './SettingSlider';
 import TrimEditor from './TrimEditor';
@@ -48,12 +49,14 @@ function formatPan(value: number) {
 }
 
 function PadsView() {
-  const { doc, sounds, canEdit, apply } = useEditor();
+  const { doc, sounds, canEdit, savingStatus, apply } = useEditor();
   const [selection, setSelection] = useAtom(padSelectionAtom);
   const [isMultiSelect, setIsMultiSelect] = useState(false);
   const [isMuteMode, setIsMuteMode] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { group } = selection;
+  const getTiles = usePadTiles();
+  const padDrop = usePadDrop();
 
   const records = doc
     ? selection.pads.flatMap((pad) => {
@@ -68,22 +71,6 @@ function PadsView() {
   if (!doc) {
     return null;
   }
-
-  const getTiles = (tileGroup: Group): PadTile[] =>
-    Array.from({ length: 12 }, (_, pad) => {
-      const raw = getPad(doc, tileGroup, pad);
-      if (!raw) {
-        return { name: '', isInMuteGroup: false, isMissing: true };
-      }
-      const record = decodePad(raw);
-      return {
-        name: record.soundId
-          ? (sounds.get(record.soundId)?.meta.name ?? `Sample ${record.soundId}`)
-          : '',
-        isInMuteGroup: record.isInMuteGroup,
-        isMissing: false,
-      };
-    });
 
   const updatePads = (targetGroup: Group, pads: number[], change: Partial<PadSettings>) => {
     apply((current) => {
@@ -126,38 +113,39 @@ function PadsView() {
     </label>
   );
 
+  const tiles = getTiles(group);
+
   if (isMuteMode) {
-    const allTiles = GROUPS.map(({ id, name }) => ({ id, name, tiles: getTiles(id) }));
-    const members = allTiles.reduce(
-      (sum, { tiles }) => sum + tiles.filter((tile) => tile.isInMuteGroup).length,
-      0,
-    );
+    const members = GROUPS.map(({ id, name }) => ({
+      name,
+      pads: getTiles(id).flatMap((tile, pad) =>
+        tile.isInMuteGroup ? [PAD_DISPLAY_FROM_INDEX[pad]] : [],
+      ),
+    }));
 
     return (
-      <div className="flex flex-col gap-4">
-        <div className="flex min-h-8 flex-wrap items-center gap-4">
-          {muteToggle}
-          <span className="text-sm opacity-70">
-            Tap pads to add or remove them. Pads in the mute group cut each other off. {members}{' '}
-            {members === 1 ? 'pad' : 'pads'} in the group.
-          </span>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {allTiles.map(({ id, name, tiles }) => (
-            <section key={id} className="card border border-base-300 bg-base-100 p-3">
-              <h2 className="mb-2 font-semibold">Group {name}</h2>
-              <PadGrid
-                group={id}
-                tiles={tiles}
-                pressed={(pad) => tiles[pad].isInMuteGroup}
-                onPress={(pad) =>
-                  updatePads(id, [pad], { isInMuteGroup: !tiles[pad].isInMuteGroup })
-                }
-              />
-            </section>
-          ))}
-        </div>
-      </div>
+      <PadsLayout
+        tiles={tiles}
+        pressed={(pad) => tiles[pad].isInMuteGroup}
+        onPress={(pad) => updatePads(group, [pad], { isInMuteGroup: !tiles[pad].isInMuteGroup })}
+        controls={muteToggle}
+      >
+        <section className="card gap-3 border border-base-300 bg-base-100 p-3 text-sm md:p-4">
+          <h2 className="font-semibold">Mute group</h2>
+          <p className="opacity-70">
+            Tap pads to add or remove them. Pads in the mute group cut each other off, also across
+            groups A to D.
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            {members.map(({ name, pads }) => (
+              <Fragment key={name}>
+                <dt className="font-medium">{name}</dt>
+                <dd className="opacity-70">{pads.length > 0 ? pads.join('  ') : 'None'}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </section>
+      </PadsLayout>
     );
   }
 
@@ -170,18 +158,13 @@ function PadsView() {
   const trimEnd = Math.min(trimStart + (settings?.trimLength ?? 0), frames);
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
-      <section className="card border border-base-300 bg-base-100 p-3">
-        <div className="mb-3">
-          <GroupTabs value={group} onChange={(id) => setSelection({ group: id, pads: [0] })} />
-        </div>
-        <PadGrid
-          group={group}
-          tiles={getTiles(group)}
-          pressed={(pad) => selection.pads.includes(pad)}
-          onPress={handlePress}
-        />
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <PadsLayout
+      tiles={tiles}
+      pressed={(pad) => selection.pads.includes(pad)}
+      onPress={handlePress}
+      onDropFiles={padDrop.onDropFiles}
+      controls={
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -198,10 +181,13 @@ function PadsView() {
           </label>
           {muteToggle}
         </div>
-      </section>
-
+      }
+    >
+      {!canEdit && !savingStatus && (
+        <div className="alert py-2 text-sm">View only. Connect an EP-133 to edit its projects.</div>
+      )}
       {settings ? (
-        <div className="flex min-w-0 flex-col gap-4">
+        <>
           <section className="card border border-base-300 bg-base-100 p-3 md:p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <div className="mr-auto min-w-0">
@@ -378,7 +364,7 @@ function PadsView() {
               <span className="opacity-70">In the mute group</span>
             </label>
           </section>
-        </div>
+        </>
       ) : (
         <p className="p-4 text-sm opacity-70">This pad has no data in the project.</p>
       )}
@@ -393,7 +379,7 @@ function PadsView() {
           }}
         />
       )}
-    </div>
+    </PadsLayout>
   );
 }
 

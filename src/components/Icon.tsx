@@ -1,4 +1,5 @@
 const PATHS = {
+  home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',
   arrange: 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z',
   patterns: 'M4 6h7M13 6h4M7 12h9M4 18h4M11 18h9',
   pads: 'M5 5h4v4H5zM10.5 5h4v4h-4zM16 5h4v4h-4zM5 10.5h4v4H5zM10.5 10.5h4v4h-4zM16 10.5h4v4h-4zM5 16h4v4H5zM10.5 16h4v4h-4zM16 16h4v4h-4z',

@@ -3,12 +3,20 @@ import { useDrop } from 'react-dnd';
 import { NativeTypes } from 'react-dnd-html5-backend';
 import { PAD_DISPLAY_FROM_INDEX } from '~/lib/constants';
 import { GROUP_BACKGROUNDS } from '~/lib/editor/colors';
+import { SAMPLE_DRAG_TYPE } from '~/lib/editor/samples';
+import { TEFileNode } from '~/lib/midi/types';
 import { Group } from '~/types/types';
 
 export type PadTile = {
   name: string;
+  placeholder?: string;
   isInMuteGroup: boolean;
   isMissing: boolean;
+};
+
+type DropItem = {
+  files?: File[];
+  node?: TEFileNode;
 };
 
 function PadTileButton({
@@ -16,27 +24,40 @@ function PadTileButton({
   pad,
   tile,
   isPressed,
+  disabled = false,
   onPress,
+  onHold,
+  onRelease,
   onDropFiles,
+  onDropSample,
 }: {
   group: Group;
   pad: number;
   tile: PadTile;
   isPressed: boolean;
-  onPress: (pad: number, isAdditive: boolean) => void;
+  disabled?: boolean;
+  onPress?: (pad: number, isAdditive: boolean) => void;
+  onHold?: (pad: number) => void;
+  onRelease?: (pad: number) => void;
   onDropFiles?: (pad: number, files: File[]) => void;
+  onDropSample?: (pad: number, node: TEFileNode) => void;
 }) {
   const [{ isOver }, dropRef] = useDrop(
     () => ({
-      accept: [NativeTypes.FILE],
-      canDrop: () => !!onDropFiles,
-      drop: (item: { files?: File[] }) => {
-        onDropFiles?.(pad, item.files ?? []);
+      accept: [NativeTypes.FILE, SAMPLE_DRAG_TYPE],
+      canDrop: (_item: DropItem, monitor) =>
+        monitor.getItemType() === SAMPLE_DRAG_TYPE ? !!onDropSample : !!onDropFiles,
+      drop: (item: DropItem, monitor) => {
+        if (monitor.getItemType() !== SAMPLE_DRAG_TYPE) {
+          onDropFiles?.(pad, item.files ?? []);
+        } else if (item.node) {
+          onDropSample?.(pad, item.node);
+        }
         return { isHandled: true };
       },
       collect: (monitor) => ({ isOver: monitor.isOver() && monitor.canDrop() }),
     }),
-    [onDropFiles, pad],
+    [onDropFiles, onDropSample, pad],
   );
 
   return (
@@ -45,14 +66,28 @@ function PadTileButton({
       type="button"
       aria-pressed={isPressed}
       aria-label={`Pad ${group.toUpperCase()} ${PAD_DISPLAY_FROM_INDEX[pad]} ${tile.name}`}
-      disabled={tile.isMissing}
+      disabled={disabled || tile.isMissing}
       className={clsx(
-        'relative flex h-18 min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-field border p-2 pl-3 text-left',
+        'relative flex h-24 min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-field border p-2 pl-3 text-left',
         isPressed || isOver
           ? 'border-primary bg-primary/10 ring-1 ring-primary'
           : 'border-base-300 bg-base-200',
+        onHold && 'touch-none select-none',
       )}
-      onClick={(event) => onPress(pad, event.shiftKey || event.metaKey || event.ctrlKey)}
+      onClick={(event) => onPress?.(pad, event.shiftKey || event.metaKey || event.ctrlKey)}
+      onPointerDown={(event) => {
+        if (onHold) {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          onHold(pad);
+        }
+      }}
+      onPointerUp={() => onRelease?.(pad)}
+      onPointerCancel={() => onRelease?.(pad)}
+      onContextMenu={(event) => {
+        if (onHold) {
+          event.preventDefault();
+        }
+      }}
     >
       <span
         className={clsx(
@@ -60,13 +95,13 @@ function PadTileButton({
           tile.name ? GROUP_BACKGROUNDS[group] : 'bg-base-300',
         )}
       />
-      <span className="flex w-full items-center justify-between text-sm font-semibold">
+      <span className="flex w-full items-center justify-between text-base font-semibold">
         {PAD_DISPLAY_FROM_INDEX[pad]}
         {tile.isInMuteGroup && (
           <span className="badge badge-xs badge-neutral font-normal">mute</span>
         )}
       </span>
-      <span className="w-full truncate text-xs">{tile.name || 'Empty'}</span>
+      <span className="w-full truncate text-sm">{tile.name || (tile.placeholder ?? 'Empty')}</span>
     </button>
   );
 }

@@ -8,6 +8,7 @@ import {
   droppedProjectFileAtom,
   unzippedBackupAtom,
 } from '~/atoms/droppedProjectFile';
+import { DROPPED_FILE_ID } from '~/lib/constants';
 import { withDevice } from '../lib/editor/deviceLock';
 import { getProjectFile } from '../lib/midi';
 import {
@@ -24,7 +25,6 @@ import { showToast } from '../lib/toast';
 import { untar } from '../lib/untar';
 import { ProjectRawData } from '../types/types';
 import useDevice from './useDevice';
-import { DROPPED_FILE_ID } from './useDroppedFile';
 
 function useProject(id?: number | string) {
   const { device } = useDevice();

@@ -4,6 +4,7 @@ import { TEFileNode, TESoundMetadata } from '~/lib/midi/types';
 import { Sound } from '~/types/types';
 import { withDevice } from './deviceLock';
 
+export const SAMPLE_DRAG_TYPE = 'sample';
 const BYTES_PER_SAMPLE = 2;
 
 export function getFrameCount(sound: Sound) {

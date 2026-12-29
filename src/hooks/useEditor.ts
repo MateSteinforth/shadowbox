@@ -3,14 +3,13 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useCallback, useMemo } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import { assignedSoundsAtom, editorSessionAtom, savingStatusAtom } from '~/atoms/editor';
-import { SKU_EP133 } from '~/lib/constants';
+import { DROPPED_FILE_ID, SKU_EP133 } from '~/lib/constants';
 import { buildArchive, EditorDoc, validateArchive } from '~/lib/editor/doc';
 import { writeProject } from '~/lib/editor/save';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import { Sound } from '~/types/types';
 import useDevice from './useDevice';
-import { DROPPED_FILE_ID } from './useDroppedFile';
 import useProject from './useProject';
 
 const MAX_HISTORY = 100;

@@ -41,6 +41,8 @@ const application = {
   featureList: [
     'Edit songs, scenes, patterns and pads of the EP-133',
     'Export EP-133, EP-1320 and EP-40 projects to Ableton Live',
+    'Record WAV stems of each group for any DAW',
+    'Slice, normalize and tune samples for EP-133 kits',
     'Export to DAWproject, REAPER, MIDI and FastTracker 2',
     'Export projects from .pak or .ppak backup files',
     'Works offline as a progressive web app',

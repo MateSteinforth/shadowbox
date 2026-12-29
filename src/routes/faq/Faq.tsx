@@ -14,15 +14,15 @@ const faqContent = [
   },
   {
     question: `Why does the exported project sound different from the device?`,
-    answer: `<p>The device has its own effects and time stretching that a DAW cannot reproduce exactly, and fader automation is not exported yet. If you want the real sound, choose the Ableton format and record the real audio of each group.</p>`,
+    answer: `<p>The device has its own effects and time stretching that a DAW cannot reproduce exactly, and fader automation is not exported yet. If you want the real sound, export WAV stems, or choose the Ableton format and record the real audio of each group.</p>`,
   },
   {
     question: `Can I export the audio of my tracks?`,
-    answer: `<p>Yes, per group. Choose the Ableton format on the Export page and enable "Record real audio of each group". The device can only stream one stereo mix over USB, so the app plays every scene once per group and records it in real time, with effects. The recordings are added to the Ableton project as audio tracks, and the MIDI tracks are muted. It works with the EP-133 on OS 2.5 or newer.</p><p>To solo a group, the app temporarily overwrites a project slot of your choice and restores it afterwards. Make a full backup with the official EP Sample Tool first.</p>`,
+    answer: `<p>Yes, per group. Choose WAV stems on the Export page to get one file per group for any DAW. Or choose the Ableton format and enable "Record real audio of each group". The device can only stream one stereo mix over USB, so the app plays every scene once per group and records it in real time, with effects. In an Ableton project the recordings are audio tracks, and the MIDI tracks are muted. It works with the EP-133 on OS 2.5 or newer.</p><p>To solo a group, the app temporarily overwrites a project slot of your choice and restores it afterwards. Make a full backup with the official EP Sample Tool first.</p>`,
   },
   {
     question: `My DAW is not supported. What can I do?`,
-    answer: `<p>Export to MIDI, which every DAW can open. Many DAWs also support DAWproject.</p>`,
+    answer: `<p>Export WAV stems for the real sound, or MIDI for the notes. Every DAW can open both. Many DAWs also support DAWproject.</p>`,
   },
   {
     question: `Can I use it without connecting my device?`,

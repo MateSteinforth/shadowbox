@@ -17,7 +17,6 @@ import { PATHS } from '~/lib/paths';
 import ExportView from './Export/ExportView';
 import FeedbackDialog from './FeedbackDialog';
 import RiddimDialog from './RiddimDialog';
-import IntroPage from './shell/IntroPage';
 import MobileDock from './shell/MobileDock';
 import ProjectPicker from './shell/ProjectPicker';
 import SavingOverlay from './shell/SavingOverlay';
@@ -32,9 +31,9 @@ function Home() {
   const projectId = useAtomValue(projectIdAtom);
   const { session, canEdit, savingStatus } = useEditor();
   const appState = useAppState();
-  const { dropRef, openFile } = useDroppedFile();
+  const { dropRef } = useDroppedFile();
   const current = findView(isExportBusy ? PATHS.EXPORT : location);
-  const isExport = current?.view.path === PATHS.EXPORT;
+  const isExport = current.view.path === PATHS.EXPORT;
   const exportProjectId = useRef(projectId);
   if (!isExportBusy) {
     exportProjectId.current = projectId;
@@ -44,9 +43,10 @@ function Home() {
   useEditorSession();
   useKitStorage();
   usePageMeta({
-    title: current
-      ? `${current.section.label === current.view.label ? '' : `${current.section.label}: `}${current.view.label} | Shadowbox`
-      : 'Shadowbox: edit and export EP-133 projects',
+    title:
+      current.view.path !== PATHS.INTRO
+        ? `${current.section.label === current.view.label ? '' : `${current.section.label}: `}${current.view.label} | Shadowbox`
+        : 'Shadowbox: edit and export EP-133 projects',
     description:
       'Edit songs, patterns and pads of your EP-133 and export projects to Ableton Live, DAWproject, REAPER or MIDI in your browser. No install; works with WebMIDI.',
     path: '/',
@@ -59,45 +59,39 @@ function Home() {
   }, [isExport]);
 
   const hasProject = !!session && appState.includes(APP_STATES.CAN_DISPLAY_PROJECT);
-  const View = current?.section.component;
-  const isReady = !current?.section.needsProject || hasProject || isExportBusy;
+  const View = current.section.component;
+  const isReady = !current.section.needsProject || hasProject || isExportBusy;
 
   return (
     <div ref={dropRef as any} className="flex h-dvh flex-col">
       <UpdateNotifier />
       <OfflineInformer />
-      {current ? (
-        <>
-          <TopBar />
-          <div className="flex min-h-0 flex-1">
-            <SideRail activePath={current.view.path} />
-            <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
-              {current.view.sections.length > 1 && (
-                <SectionTabs view={current.view} activePath={current.section.path} />
-              )}
-              {!isReady && (
-                <div className="mx-auto flex min-h-3/4 max-w-md flex-col justify-center">
-                  <ProjectPicker onOpenFile={openFile} />
-                </div>
-              )}
-              {isReady && current.section.isEditor && !canEdit && !savingStatus && (
-                <div className="alert mb-4 py-2 text-sm">
-                  View only. Connect an EP-133 to edit its projects.
-                </div>
-              )}
-              {isReady && View && !isExport && <View key={current.section.path} />}
-              {(hasOpenedExport || isExport) && (hasProject || isExportBusy) && (
-                <div className={clsx(!isExport && 'hidden')}>
-                  <ExportView key={exportProjectId.current} />
-                </div>
-              )}
-            </main>
-          </div>
-          <MobileDock activePath={current.view.path} />
-        </>
-      ) : (
-        <IntroPage onOpenFile={openFile} />
-      )}
+      <TopBar />
+      <div className="flex min-h-0 flex-1">
+        <SideRail activePath={current.view.path} />
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+          {current.view.sections.length > 1 && (
+            <SectionTabs view={current.view} activePath={current.section.path} />
+          )}
+          {!isReady && (
+            <div className="mx-auto flex min-h-3/4 max-w-md flex-col justify-center">
+              <ProjectPicker />
+            </div>
+          )}
+          {isReady && current.section.isEditor && !canEdit && !savingStatus && (
+            <div className="alert mb-4 py-2 text-sm">
+              View only. Connect an EP-133 to edit its projects.
+            </div>
+          )}
+          {isReady && View && !isExport && <View key={current.section.path} />}
+          {(hasOpenedExport || isExport) && (hasProject || isExportBusy) && (
+            <div className={clsx(!isExport && 'hidden')}>
+              <ExportView key={exportProjectId.current} />
+            </div>
+          )}
+        </main>
+      </div>
+      <MobileDock activePath={current.view.path} />
 
       <SavingOverlay />
       <FeedbackDialog />

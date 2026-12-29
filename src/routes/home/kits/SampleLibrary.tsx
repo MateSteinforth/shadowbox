@@ -8,14 +8,21 @@ import useSoundLibrary, { SAMPLE_USAGE_KEY } from '~/hooks/useSoundLibrary';
 import { encodePcm } from '~/lib/editor/kit';
 import { formatBytes, getSoundIdFromNode, loadWaveform } from '~/lib/editor/samples';
 import { deleteSamples, findSampleUsage } from '~/lib/editor/soundWriter';
+import { TEFileNode } from '~/lib/midi/types';
 import { pcmToWavBlob } from '~/lib/pcmToWav';
 import { DeviceFaultError } from '~/lib/stems/deviceMonitor';
 import { showToast } from '~/lib/toast';
-import { calculateSoundLength } from '~/lib/utils';
 import { Sound } from '~/types/types';
 import ReplaceWarning from './ReplaceWarning';
+import SampleRow from './SampleRow';
 
-function SampleLibrary() {
+function SampleLibrary({
+  padName,
+  onPut,
+}: {
+  padName: string | null;
+  onPut: (node: TEFileNode) => void;
+}) {
   const [search, setSearch] = useState('');
   const [isUnusedOnly, setIsUnusedOnly] = useState(false);
   const [checked, setChecked] = useState<Set<number>>(new Set());
@@ -100,8 +107,8 @@ function SampleLibrary() {
 
   const handleDownload = (sound: Sound) =>
     run(async () => {
-      const { channels, peaks } = await fetchWaveform(sound);
-      const pcm = encodePcm(channels, 0, peaks.length);
+      const { channels } = await fetchWaveform(sound);
+      const pcm = encodePcm(channels);
       const blob = pcmToWavBlob(pcm, sound.meta.samplerate || 46875, 16, channels.length);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -135,7 +142,7 @@ function SampleLibrary() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -181,58 +188,33 @@ function SampleLibrary() {
         {visible.map((node) => {
           const id = getSoundIdFromNode(node);
           const sound = library[id];
-          const isActive = isPlaying && activeId === id;
           return (
-            <li key={id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-              {canWrite && (
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-sm checkbox-primary"
-                  aria-label={`Select sample ${id}`}
-                  checked={checked.has(id)}
-                  onChange={(event) => {
-                    const next = new Set(checked);
-                    if (event.currentTarget.checked) {
-                      next.add(id);
-                    } else {
-                      next.delete(id);
+            <SampleRow
+              key={id}
+              node={node}
+              sound={sound}
+              padName={padName}
+              isChecked={checked.has(id)}
+              isActive={isPlaying && activeId === id}
+              isLoading={loadingId === id}
+              disabled={loadingId !== null}
+              onCheck={
+                canWrite
+                  ? (isChecked) => {
+                      const next = new Set(checked);
+                      if (isChecked) {
+                        next.add(id);
+                      } else {
+                        next.delete(id);
+                      }
+                      setChecked(next);
                     }
-                    setChecked(next);
-                  }}
-                />
-              )}
-              <span className="w-8 shrink-0 text-right tabular-nums opacity-70">{id}</span>
-              <span className="min-w-0 flex-1 truncate">{sound?.meta.name ?? '...'}</span>
-              <span className="shrink-0 tabular-nums opacity-70 max-sm:hidden">
-                {sound ? `${calculateSoundLength(sound).toFixed(2)} s` : ''}
-              </span>
-              <span className="w-16 shrink-0 text-right tabular-nums opacity-70">
-                {formatBytes(node.fileSize)}
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm btn-square"
-                aria-label={`${isActive ? 'Stop' : 'Listen to'} sample ${id}`}
-                disabled={!sound || loadingId !== null}
-                onClick={() => sound && handleListen(sound)}
-              >
-                {loadingId === id ? (
-                  <span className="loading loading-spinner loading-xs" />
-                ) : (
-                  <Icon name={isActive ? 'stop' : 'play'} className="size-4" />
-                )}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm btn-square"
-                aria-label={`Download sample ${id}`}
-                title="Download as WAV"
-                disabled={!sound || loadingId !== null}
-                onClick={() => sound && handleDownload(sound)}
-              >
-                <Icon name="save" className="size-4" />
-              </button>
-            </li>
+                  : null
+              }
+              onPut={() => onPut(node)}
+              onListen={() => sound && handleListen(sound)}
+              onDownload={() => sound && handleDownload(sound)}
+            />
           );
         })}
       </ul>

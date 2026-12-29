@@ -26,6 +26,9 @@ function TrimEditor({
   end,
   disabled,
   playRequest = 0,
+  gain = 1,
+  markers = [],
+  render,
   onChange,
 }: {
   waveform: Waveform;
@@ -34,6 +37,9 @@ function TrimEditor({
   end: number;
   disabled: boolean;
   playRequest?: number;
+  gain?: number;
+  markers?: number[];
+  render?: (range: Range) => Float32Array<ArrayBuffer>[];
   onChange: (range: Range) => void;
 }) {
   const [zoom, setZoom] = useState(0);
@@ -45,15 +51,28 @@ function TrimEditor({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const samples = waveform.peaks;
   const { position, isPlaying, play, stop } = useSamplePlayer();
+  const playedRef = useRef({ start: 0, speed: 1 });
   const range = draft ?? { start, end };
   const frames = samples.length;
   const minFrames = Math.min(MIN_FRAMES, frames);
   const contentWidth = Math.max(1, width * ZOOM_LEVELS[zoom]);
   const framesPerPixel = frames / contentWidth;
 
+  const listen = ({ start: from, end: to }: Range) => {
+    if (!render) {
+      playedRef.current = { start: 0, speed: 1 };
+      play(waveform, sampleRate, from, to);
+      return;
+    }
+    const channels = render({ start: from, end: to });
+    const length = channels[0].length;
+    playedRef.current = { start: from, speed: (to - from) / length };
+    play({ peaks: channels[0], channels }, sampleRate, 0, length);
+  };
+
   useEffect(() => {
     if (playRequest > 0) {
-      play(waveform, sampleRate, start, end);
+      listen({ start, end });
     }
   }, [playRequest]);
 
@@ -102,10 +121,12 @@ function TrimEditor({
         low = Math.min(low, samples[i]);
         high = Math.max(high, samples[i]);
       }
+      low = Math.max(-1, low * gain);
+      high = Math.min(1, high * gain);
       const top = (HEIGHT / 2) * (1 - high);
       context.fillRect(x, top, 1, Math.max(1, ((high - low) * HEIGHT) / 2));
     }
-  }, [samples, width, scrollLeft, framesPerPixel]);
+  }, [samples, width, scrollLeft, framesPerPixel, gain]);
 
   const moveHandle = (handle: Handle, frame: number): Range =>
     handle === 'start'
@@ -228,10 +249,22 @@ function TrimEditor({
             className="pointer-events-none absolute inset-y-0 right-0 bg-base-200/75"
             style={{ width: Math.max(0, frames - range.end) / framesPerPixel }}
           />
+          {markers.map((marker, index) => (
+            <div
+              key={marker}
+              className="pointer-events-none absolute inset-y-0 border-l border-dashed border-secondary"
+              style={{ left: marker / framesPerPixel }}
+            >
+              <span className="bg-secondary px-1 text-xs text-secondary-content">{index + 1}</span>
+            </div>
+          ))}
           {position !== null && (
             <div
               className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
-              style={{ left: position / framesPerPixel }}
+              style={{
+                left:
+                  (playedRef.current.start + position * playedRef.current.speed) / framesPerPixel,
+              }}
             />
           )}
           {renderHandle('start')}
@@ -242,7 +275,7 @@ function TrimEditor({
         <button
           type="button"
           className="btn btn-sm w-24"
-          onClick={() => (isPlaying ? stop() : play(waveform, sampleRate, range.start, range.end))}
+          onClick={() => (isPlaying ? stop() : listen(range))}
         >
           <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
           {isPlaying ? 'Stop' : 'Listen'}

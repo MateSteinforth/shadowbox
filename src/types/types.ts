@@ -132,7 +132,7 @@ export type ExportResult = {
   sampleReport?: SampleReport;
 };
 
-export type ExportFormatId = 'ableton' | 'dawproject' | 'midi' | 'reaper' | 'xm';
+export type ExportFormatId = 'ableton' | 'wav' | 'dawproject' | 'midi' | 'reaper' | 'xm';
 
 export type ExportStatus = {
   status: string;

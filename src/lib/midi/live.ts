@@ -1,6 +1,6 @@
 import { Group } from '~/types/types';
 import { GROUPS } from '../constants';
-import { getDeviceOutputPort } from './device';
+import { getDeviceInputPort, getDeviceOutputPort } from './device';
 
 const NOTE_OFF = 0x80;
 const NOTE_ON = 0x90;
@@ -106,3 +106,15 @@ export function createTransport(initialBpm: number) {
 }
 
 export type Transport = ReturnType<typeof createTransport>;
+
+export function watchNotes(onNote: (note: number) => void) {
+  const input = getDeviceInputPort();
+  const handleMessage = ({ data }: MIDIMessageEvent) => {
+    if (data && (data[0] & 0xf0) === NOTE_ON && data[2] > 0) {
+      onNote(data[1]);
+    }
+  };
+  input?.addEventListener('midimessage', handleMessage);
+
+  return () => input?.removeEventListener('midimessage', handleMessage);
+}

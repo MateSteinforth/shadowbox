@@ -5,7 +5,7 @@ import Icon from '~/components/Icon';
 import Dialog from '~/components/ui/Dialog';
 import { VIEWS } from './views';
 
-const PRIMARY_COUNT = 5;
+const PRIMARY_COUNT = 6;
 
 function MobileDock({ activePath }: { activePath: string }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);

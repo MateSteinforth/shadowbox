@@ -1,31 +1,26 @@
+import { TEFileNode } from '~/lib/midi/types';
 import { Group } from '~/types/types';
 import PadTileButton, { PadTile } from './PadTileButton';
 
 function PadGrid({
-  group,
   tiles,
   pressed,
-  onPress,
-  onDropFiles,
+  ...tileProps
 }: {
   group: Group;
   tiles: PadTile[];
   pressed: (pad: number) => boolean;
-  onPress: (pad: number, isAdditive: boolean) => void;
+  disabled?: boolean;
+  onPress?: (pad: number, isAdditive: boolean) => void;
+  onHold?: (pad: number) => void;
+  onRelease?: (pad: number) => void;
   onDropFiles?: (pad: number, files: File[]) => void;
+  onDropSample?: (pad: number, node: TEFileNode) => void;
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {tiles.map((tile, pad) => (
-        <PadTileButton
-          key={pad}
-          group={group}
-          pad={pad}
-          tile={tile}
-          isPressed={pressed(pad)}
-          onPress={onPress}
-          onDropFiles={onDropFiles}
-        />
+        <PadTileButton key={pad} pad={pad} tile={tile} isPressed={pressed(pad)} {...tileProps} />
       ))}
     </div>
   );

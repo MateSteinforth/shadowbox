@@ -62,6 +62,20 @@ function useKit() {
     });
   };
 
+  const updateAll = (getChange: (pad: KitPad) => Partial<KitPad> | null) => {
+    setKit((current) =>
+      current.map((pad) => {
+        const change = pad && getChange(pad);
+        return pad && change ? { ...pad, sentSlot: null, ...change } : pad;
+      }),
+    );
+  };
+
+  const placeSlices = (slices: KitPad[]) => {
+    setKit((current) => current.map((pad, index) => slices[index] ?? pad));
+    setSelected(0);
+  };
+
   const removePad = (index: number) => setKit((current) => current.with(index, null));
 
   const swapPads = (from: number, to: number) => {
@@ -71,7 +85,19 @@ function useKit() {
 
   const clear = () => setKit(EMPTY_KIT.slice());
 
-  return { kit, selected, setSelected, addFiles, updatePad, removePad, swapPads, clear, setKit };
+  return {
+    kit,
+    selected,
+    setSelected,
+    addFiles,
+    updatePad,
+    updateAll,
+    placeSlices,
+    removePad,
+    swapPads,
+    clear,
+    setKit,
+  };
 }
 
 export default useKit;

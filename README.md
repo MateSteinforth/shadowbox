@@ -13,10 +13,10 @@ Edit your EP-133 projects in the browser and export them to your DAW.
 Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup files, can be viewed and exported.
 
 - **Pads**
-  - **Edit:** trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch, and choose which pads mute each other
+  - **Edit:** drop audio files onto pads, trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch, and choose which pads mute each other
   - **Play:** play the pads or a keyboard over USB, start and stop, tap tempo, and move the effect X/Y live
-  - **Kits:** drop your own audio files onto 12 pads, trim them and send them to the sample slots and pads of a group
-  - **Samples:** listen to, download and delete samples on the device, and find the ones no project uses
+  - **Kits:** drop your own audio files onto 12 pads, trim them, slice a loop across the pads at its hits or in equal parts, normalize, tune all samples to the same root note, and send them to the sample slots and pads of a group
+  - **Samples:** drag samples from the device or your computer onto pads, listen to, download and delete them, and find the ones no project uses
 - **Song:** arrange scenes in song order, change which pattern each group plays, duplicate and delete scenes
 - **Patterns:** add, move, resize and delete notes, change velocity, pitch and length, with a piano roll per pad
 - **Mixer:** channel strips with 12 fader settings per group, tempo, master effect, compressor and sidechain
@@ -45,6 +45,7 @@ Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and
 
 - Export projects directly from EP-133/EP-1320/EP-40 to:
   - Ableton Live 11+ (project with samples)
+  - WAV stems (real audio of each group, for any DAW)
   - DAWproject (project + archived samples)
   - REAPER (project with samples)
   - MIDI (MIDI file + archived samples)
@@ -58,6 +59,10 @@ Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and
   - Track grouping: 4 groups, same as on the device
   - Any group can be exported as a Drum Rack track
   - Real audio of each group, recorded from the device over USB (EP-133 only, see [below](#real-group-audio))
+- WAV stems (EP-133 only, see [below](#real-group-audio)):
+  - One 24-bit WAV per group, recorded from the device with effects
+  - All files start at zero and have the same length, so they line up in any DAW
+  - Scenes follow each other in scene order. With more than one scene, you also get every scene as separate files
 - DAWproject (universal DAW format created by Bitwig):
   - Export as arrangements with clips
   - Includes archived samples
@@ -79,7 +84,7 @@ Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and
 
 ## Real group audio
 
-Ableton projects can include the actual sound of the device: one audio track per group (A, B, C, D), with effects and fader automation, on top of the MIDI tracks. The MIDI tracks keep their notes and samplers but are muted.
+The app can record the actual sound of the device, one group (A, B, C, D) at a time, with effects and fader automation. You get it as plain WAV stems for any DAW, or as audio tracks in an Ableton project, on top of the MIDI tracks. Those keep their notes and samplers but are muted.
 
 The device only streams one stereo mix over USB, so the tool plays every scene once per group, with the other groups silenced, and records each pass in real time.
 
@@ -87,8 +92,8 @@ You need an EP-133 with OS 2.5 or newer, connected via USB, and a browser that i
 
 1. Make a full backup with the EP Sample Tool.
 2. Set MIDI clock to IN on the device: press SHIFT + ERASE, type 101, press ENTER.
-3. Load the project, open Export and choose Ableton.
-4. "Record real audio of each group" is on by default. Select an empty project slot for the temporary copy.
+3. Load the project, open Export and choose WAV stems or Ableton.
+4. For Ableton, "Record real audio of each group" is on by default. Select an empty project slot for the temporary copy.
 5. Click Export and don't touch the device until it's done.
 6. Set MIDI clock back to off (SHIFT + ERASE, 100) if you don't need it.
 
@@ -96,7 +101,8 @@ Good to know:
 
 - The selected slot is **temporarily overwritten**. Its content is downloaded as a `.tar` backup first and restored after recording. If restoring fails, the Export page shows a "Restore slot" button.
 - Each group is recorded on its own, so effects that react to the full mix, like the compressor, can sound slightly different.
-- Arrangements loop like scenes do on the device. Effect tails are cut at the end of each scene, but the audio files contain 2 more seconds.
+- WAV stems keep the effect tails at the end of each scene.
+- Ableton arrangements loop like scenes do on the device. Effect tails are cut at the end of each scene, but the audio files contain 2 more seconds.
 
 ## Credits
 

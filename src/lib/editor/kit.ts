@@ -1,3 +1,4 @@
+import { getResampledLength, resample } from '../audio/resample';
 import { Waveform } from './samples';
 
 export const KIT_SIZE = 12;
@@ -6,7 +7,9 @@ export const MAX_SLOT = 999;
 export const DEFAULT_FIRST_SLOT = 700;
 export const MAX_NAME_LENGTH = 20;
 export const MAX_STORAGE_BYTES = 128_000_000;
-const MAX_FRAMES = 0xffffff;
+export const MAX_FRAMES = 0xffffff;
+export const MAX_TUNE = 12;
+const NORMALIZED_PEAK = 0.98;
 const AUDIO_EXTENSION = /\.(wav|mp3|m4a|aac|flac|ogg|opus|webm|aif|aiff)$/i;
 
 export type KitPad = {
@@ -16,6 +19,8 @@ export type KitPad = {
   isStereo: boolean;
   start: number;
   end: number;
+  gain: number | null;
+  tune: number;
   sentSlot: number | null;
 };
 
@@ -72,18 +77,20 @@ export async function createKitPad(file: File): Promise<KitPad> {
     isStereo,
     start: 0,
     end: buffer.length,
+    gain: null,
+    tune: 0,
     sentSlot: null,
   };
 }
 
-export function encodePcm(channels: Float32Array[], start: number, end: number) {
-  const frames = end - start;
+export function encodePcm(channels: Float32Array[]) {
+  const frames = channels[0].length;
   const result = new Uint8Array(frames * channels.length * 2);
   const view = new DataView(result.buffer);
 
   for (let frame = 0; frame < frames; frame++) {
     channels.forEach((channel, index) => {
-      const value = Math.max(-32768, Math.min(32767, Math.round(channel[start + frame] * 32768)));
+      const value = Math.max(-32768, Math.min(32767, Math.round(channel[frame] * 32768)));
       view.setInt16((frame * channels.length + index) * 2, value, true);
     });
   }
@@ -91,16 +98,73 @@ export function encodePcm(channels: Float32Array[], start: number, end: number) 
   return result;
 }
 
-export function getKitPadChannels({ waveform, isStereo }: KitPad): Float32Array[] {
-  const [left, right] = waveform.channels;
-  if (!right || isStereo) {
-    return waveform.channels;
-  }
-  return [left.map((value, frame) => (value + right[frame]) / 2)];
+function getPeak(channels: Float32Array[]) {
+  return channels.reduce(
+    (peak, channel) => channel.reduce((max, value) => Math.max(max, Math.abs(value)), peak),
+    0,
+  );
 }
 
-export function getKitPadSize({ waveform, isStereo, start, end }: KitPad) {
-  return (end - start) * 2 * (isStereo ? waveform.channels.length : 1);
+function mixToMono(channels: Float32Array[]) {
+  const [left, right] = channels;
+  return right ? new Float32Array(left.map((value, frame) => (value + right[frame]) / 2)) : left;
+}
+
+function getSpeed({ tune }: KitPad) {
+  return 2 ** (tune / 12);
+}
+
+export function getKitPadMono({ waveform, start, end }: KitPad) {
+  return mixToMono(waveform.channels.map((channel) => channel.subarray(start, end)));
+}
+
+export function renderKitPad(pad: KitPad): Float32Array<ArrayBuffer>[] {
+  const { waveform, isStereo, start, end, gain } = pad;
+  const speed = getSpeed(pad);
+  const resampled = waveform.channels.map((channel) => resample(channel, start, end, speed));
+  const channels = isStereo ? resampled : [new Float32Array(mixToMono(resampled))];
+  if (gain === null) {
+    return channels;
+  }
+
+  const limited = Math.min(gain, NORMALIZED_PEAK / (getPeak(channels) || 1));
+  return channels.map((channel) => channel.map((value) => value * limited));
+}
+
+export function getNormalizeGain(pad: KitPad) {
+  const { waveform, isStereo, start, end } = pad;
+  const peak = getPeak(
+    isStereo
+      ? waveform.channels.map((channel) => channel.subarray(start, end))
+      : [getKitPadMono(pad)],
+  );
+  return peak > 0 ? NORMALIZED_PEAK / peak : null;
+}
+
+export function getKitPadFrames(pad: KitPad) {
+  return getResampledLength(pad.end - pad.start, getSpeed(pad));
+}
+
+export function getKitPadChannelCount({ isStereo, waveform }: KitPad) {
+  return isStereo ? waveform.channels.length : 1;
+}
+
+export function getKitPadSize(pad: KitPad) {
+  return getKitPadFrames(pad) * 2 * getKitPadChannelCount(pad);
+}
+
+export function sliceKitPad(pad: KitPad, starts: number[]): KitPad[] {
+  return starts.map((start, index) => {
+    const suffix = ` ${index + 1}`;
+    return {
+      ...pad,
+      id: crypto.randomUUID(),
+      name: `${pad.name.slice(0, MAX_NAME_LENGTH - suffix.length).trimEnd()}${suffix}`,
+      start,
+      end: starts[index + 1] ?? pad.end,
+      sentSlot: null,
+    };
+  });
 }
 
 export function planSlots({
