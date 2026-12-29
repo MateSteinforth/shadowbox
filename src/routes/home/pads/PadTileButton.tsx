@@ -12,6 +12,7 @@ export type PadTile = {
   placeholder?: string;
   isInMuteGroup: boolean;
   isMissing: boolean;
+  isKeysPad?: boolean;
 };
 
 type DropItem = {
@@ -97,9 +98,12 @@ function PadTileButton({
       />
       <span className="flex w-full items-center justify-between text-base font-semibold">
         {PAD_DISPLAY_FROM_INDEX[pad]}
-        {tile.isInMuteGroup && (
-          <span className="badge badge-xs badge-neutral font-normal">mute</span>
-        )}
+        <span className="flex gap-1">
+          {tile.isKeysPad && <span className="badge badge-xs badge-primary font-normal">keys</span>}
+          {tile.isInMuteGroup && (
+            <span className="badge badge-xs badge-neutral font-normal">mute</span>
+          )}
+        </span>
       </span>
       <span className="w-full truncate text-sm">{tile.name || (tile.placeholder ?? 'Empty')}</span>
     </button>

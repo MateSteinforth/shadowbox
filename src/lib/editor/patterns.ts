@@ -192,6 +192,23 @@ export function updateNotes(
   };
 }
 
+export function copyNotes(
+  pattern: PatternDoc,
+  notes: EditorNote[],
+  limits: NoteLimits,
+): { pattern: PatternDoc; ids: number[] } {
+  const raws = new Map(pattern.events.map((event) => [event.id, event.raw]));
+  const created = notes.flatMap((note) => {
+    const raw = raws.get(note.id);
+    return raw ? [createEvent(writeNote(raw.slice(), note, limits))] : [];
+  });
+
+  return {
+    pattern: { ...pattern, events: [...pattern.events, ...created] },
+    ids: created.map((event) => event.id),
+  };
+}
+
 export function removeNotes(pattern: PatternDoc, ids: Set<number>): PatternDoc {
   return { ...pattern, events: pattern.events.filter((event) => !ids.has(event.id)) };
 }

@@ -102,10 +102,11 @@ function GroupStrip({
           onReset={() => write(LEVEL, FADER_DEFAULT)}
         />
         <label className="flex flex-col gap-1 text-xs">
-          <span className="whitespace-nowrap text-center opacity-70">Device fader</span>
+          <span className="whitespace-nowrap text-center opacity-70">Fader controls</span>
           <select
             className="select select-sm w-full"
             aria-label={`Fader of group ${name}`}
+            title="What the fader on the device changes for this group"
             disabled={disabled}
             value={String(getFaderAssignment(settings, group))}
             onChange={(event) => {

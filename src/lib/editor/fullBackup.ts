@@ -8,6 +8,8 @@ import {
 import { TEFileNode, TESoundMetadata } from '~/lib/midi/types';
 import { createDeviceMonitor, DeviceMonitor } from '~/lib/stems/deviceMonitor';
 import { AbortError } from '~/lib/utils';
+import { parseArchive } from './archive';
+import { addBackup } from './backups';
 import { withDevice } from './deviceLock';
 import { isSameArchive } from './doc';
 import { createPak, getSoundSettings, Pak, PakProject, PakSound } from './pak';
@@ -144,6 +146,17 @@ function readProjectBytes(nodeId: number) {
       monitor.dispose();
     }
   });
+}
+
+export async function backUpProject(projectId: number) {
+  const node = await withDevice(() =>
+    getFileNodeByPath(`/projects/${String(projectId).padStart(2, '0')}`),
+  );
+  const data = node ? await readProjectBytes(node.nodeId) : null;
+  if (!data || parseArchive(data).entries.length === 0) {
+    throw new Error(`Project ${projectId} is empty, so there is nothing to back up.`);
+  }
+  return addBackup(projectId, data);
 }
 
 async function restoreSamples({ pak, shouldDeleteOthers, onProgress }: RestoreOptions) {

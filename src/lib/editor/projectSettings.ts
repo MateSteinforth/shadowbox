@@ -29,7 +29,7 @@ export type FaderParameter = {
 
 export const FADER_PARAMETERS: FaderParameter[] = [
   { id: 0, label: 'Level', resting: 1 },
-  { id: 5, label: 'Effect', resting: 0 },
+  { id: 5, label: 'FX send', resting: 0 },
   { id: 8, label: 'Pan', resting: 0.5 },
   { id: 1, label: 'Pitch', resting: 0.5 },
   { id: 9, label: 'Tune', resting: 0.5 },

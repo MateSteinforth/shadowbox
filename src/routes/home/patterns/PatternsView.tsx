@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useAtom } from 'jotai';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { patternSelectionAtom } from '~/atoms/editor';
@@ -14,6 +15,7 @@ import {
 import { decodePad } from '~/lib/editor/pads';
 import {
   addNotes,
+  copyNotes,
   countOtherEvents,
   EditorNote,
   getMaxEvents,
@@ -26,6 +28,7 @@ import {
   updateNotes,
 } from '~/lib/editor/patterns';
 import { noteNumberToName } from '~/lib/parsers';
+import { showToast } from '~/lib/toast';
 import { getPadDisplayName } from '~/lib/utils';
 import { Group } from '~/types/types';
 import GroupTabs from '../GroupTabs';
@@ -50,6 +53,7 @@ function PatternsView() {
   const { doc, sounds, canEdit, apply } = useEditor();
   const [selection, setSelection] = useAtom(patternSelectionAtom);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [isSelecting, setIsSelecting] = useState(false);
   const [gridTicks, setGridTicks] = useState(24);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [keysPad, setKeysPad] = useState<number | null>(null);
@@ -171,8 +175,38 @@ function PatternsView() {
     updatePattern(() => result.pattern);
   };
 
+  const duplicateNotes = (copies: EditorNote[]) => {
+    if (!pattern) {
+      return;
+    }
+    const taken = new Set(notes.map((note) => `${note.pad}-${note.note}-${note.tick}`));
+    const free = copies.filter((note) => !taken.has(`${note.pad}-${note.note}-${note.tick}`));
+    if (pattern.events.length + free.length > getMaxEvents(pattern.dialect)) {
+      showToast('This pattern cannot hold that many notes.', 'error');
+      return;
+    }
+    const result = copyNotes(pattern, free, limits);
+    if (result.ids.length > 0) {
+      updatePattern(() => result.pattern);
+      setSelected(new Set(result.ids));
+    }
+  };
+
   const handleDrag = (id: number, drag: NoteDrag) => {
     const ids = selected.has(id) ? selected : new Set([id]);
+    if (drag.isCopy) {
+      duplicateNotes(
+        notes
+          .filter((note) => ids.has(note.id))
+          .map((note) => ({
+            ...note,
+            tick: note.tick + drag.ticks,
+            pad: note.pad + (keysPad === null ? drag.rows : 0),
+            note: note.note - (keysPad === null ? 0 : drag.rows),
+          })),
+      );
+      return;
+    }
     updatePattern((current) =>
       updateNotes(
         current,
@@ -190,23 +224,9 @@ function PatternsView() {
     );
   };
 
-  const handleSelect = (id: number | null, isAdditive: boolean) => {
-    if (id === null) {
-      setSelected(new Set());
-      return;
-    }
-    const next = new Set(isAdditive || selected.size > 1 ? selected : []);
-    if (selected.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    setSelected(next);
-  };
-
   const deleteNotes = (ids: Set<number>) => {
     updatePattern((current) => removeNotes(current, ids));
-    setSelected(new Set());
+    setSelected((current) => new Set([...current].filter((id) => !ids.has(id))));
   };
 
   const selectGroup = (nextGroup: Group) => {
@@ -221,6 +241,13 @@ function PatternsView() {
   const handleBars = (nextBars: number) => {
     updatePattern((current) => setPatternBars(current, nextBars, ticksPerBar));
   };
+
+  const selectionStart = Math.min(...selectedNotes.map((note) => note.tick));
+  const selectionEnd = Math.max(...selectedNotes.map((note) => note.tick + note.duration));
+  const copyOffset = Math.ceil((selectionEnd - selectionStart) / gridTicks) * gridTicks;
+  const nextCopies = selectedNotes
+    .map((note) => ({ ...note, tick: note.tick + copyOffset }))
+    .filter((note) => note.tick < limits.length);
 
   const automationCount = pattern ? countOtherEvents(pattern) : 0;
   const velocity = draftVelocity ?? selectedNotes[0]?.velocity ?? DEFAULT_VELOCITY;
@@ -327,7 +354,7 @@ function PatternsView() {
         rows={rows}
         rowHeight={keysPad === null ? 32 : 20}
         notes={visibleNotes}
-        selected={selected}
+        selected={new Set(selectedNotes.map((note) => note.id))}
         getRow={(note) => (keysPad === null ? note.pad : HIGHEST_KEY - note.note)}
         length={limits.length}
         ticksPerBar={ticksPerBar}
@@ -335,13 +362,25 @@ function PatternsView() {
         zoom={ZOOM_LEVELS[zoom]}
         color={GROUP_BACKGROUNDS[group]}
         disabled={!canEdit}
+        isSelecting={isSelecting}
         onAdd={handleAdd}
-        onSelect={handleSelect}
+        onSelect={setSelected}
         onDrag={handleDrag}
         onDelete={(id) => deleteNotes(new Set([id]))}
       />
 
       <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        {canEdit && (
+          <button
+            type="button"
+            className={clsx('btn btn-sm', isSelecting && 'btn-primary')}
+            aria-pressed={isSelecting}
+            title="Tap notes or drag across the grid to select them"
+            onClick={() => setIsSelecting(!isSelecting)}
+          >
+            Select
+          </button>
+        )}
         {selectedNotes.length > 0 && canEdit ? (
           <>
             <span className="font-medium">
@@ -395,15 +434,25 @@ function PatternsView() {
             >
               Quantize
             </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              title="Put a copy right after the selection"
+              disabled={nextCopies.length === 0}
+              onClick={() => duplicateNotes(nextCopies)}
+            >
+              <Icon name="copy" className="size-4" />
+              Duplicate
+            </button>
             <button type="button" className="btn btn-sm" onClick={() => deleteNotes(selected)}>
               <Icon name="trash" className="size-4" />
               Delete
             </button>
           </>
         ) : (
-          <span className="opacity-70">
+          <span className="min-w-60 flex-1 opacity-70">
             {canEdit
-              ? 'Tap the grid to add a note. Tap a note to select it, drag to move it, drag its right edge to change its length.'
+              ? 'Click the grid to add a note, click a note to delete it. Drag it to move it, Alt + drag to copy it, drag its right edge to change its length. Drag across the grid to select several (on a touch screen, press Select first).'
               : `${notes.length} notes`}
           </span>
         )}

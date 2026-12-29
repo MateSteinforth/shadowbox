@@ -13,18 +13,38 @@ export type NoteDrag = {
   mode: 'move' | 'resize';
   ticks: number;
   rows: number;
+  isCopy: boolean;
 };
 
 type ActiveDrag = NoteDrag & {
   id: number;
   startX: number;
   startY: number;
+  startTime: number;
   hasMoved: boolean;
 };
 
+type Marquee = {
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  isActive: boolean;
+  isAdditive: boolean;
+};
+
 const DRAG_THRESHOLD = 5;
+const LONG_PRESS_MS = 500;
 const RESIZE_WIDTH = 10;
 const MIN_PIXELS_PER_TICK = 0.65;
+
+function clampDelta(delta: number, min: number, max: number) {
+  return Math.min(Math.max(0, max), Math.max(Math.min(0, min), delta));
+}
+
+function isAdditiveEvent(event: PointerEvent) {
+  return event.shiftKey || event.metaKey || event.ctrlKey;
+}
 
 function NoteGrid({
   rows,
@@ -38,6 +58,7 @@ function NoteGrid({
   zoom,
   color,
   disabled,
+  isSelecting,
   onAdd,
   onSelect,
   onDrag,
@@ -54,12 +75,14 @@ function NoteGrid({
   zoom: number;
   color: string;
   disabled: boolean;
+  isSelecting: boolean;
   onAdd: (rowValue: number, tick: number) => void;
-  onSelect: (id: number | null, isAdditive: boolean) => void;
+  onSelect: (ids: Set<number>) => void;
   onDrag: (id: number, drag: NoteDrag) => void;
   onDelete: (id: number) => void;
 }) {
   const [drag, setDrag] = useState<ActiveDrag | null>(null);
+  const [marquee, setMarquee] = useState<Marquee | null>(null);
   const areaRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -90,17 +113,86 @@ function NoteGrid({
     }
   }, [rows.length]);
 
-  const handleAreaClick = (event: MouseEvent) => {
+  const getAreaPoint = (event: PointerEvent) => {
     const box = areaRef.current?.getBoundingClientRect();
-    if (!box || event.target !== areaRef.current) {
+    return { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) };
+  };
+
+  const toggleSelected = (id: number) => {
+    const next = new Set(selected);
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+    onSelect(next);
+  };
+
+  const getMarqueeIds = ({ startX, startY, x, y, isActive, isAdditive }: Marquee) => {
+    const ids = new Set(isAdditive ? selected : []);
+    if (!isActive) {
+      return ids;
+    }
+    const from = Math.min(startX, x) / pixelsPerTick;
+    const to = Math.max(startX, x) / pixelsPerTick;
+    const firstRow = Math.floor(Math.min(startY, y) / rowHeight);
+    const lastRow = Math.floor(Math.max(startY, y) / rowHeight);
+    for (const note of notes) {
+      const row = getRow(note);
+      if (
+        note.tick < to &&
+        note.tick + note.duration > from &&
+        row >= firstRow &&
+        row <= lastRow &&
+        row >= 0 &&
+        row < rows.length
+      ) {
+        ids.add(note.id);
+      }
+    }
+    return ids;
+  };
+
+  const handleAreaDown = (event: PointerEvent) => {
+    if (event.button !== 0 || event.target !== event.currentTarget) {
       return;
     }
-    if (selected.size > 0) {
-      onSelect(null, false);
+    if (event.pointerType !== 'touch' || isSelecting) {
+      areaRef.current?.setPointerCapture(event.pointerId);
+    }
+    const { x, y } = getAreaPoint(event);
+    setMarquee({
+      startX: x,
+      startY: y,
+      x,
+      y,
+      isActive: false,
+      isAdditive: isAdditiveEvent(event),
+    });
+  };
+
+  const handleAreaMove = (event: PointerEvent) => {
+    if (!marquee || disabled || (event.pointerType === 'touch' && !isSelecting)) {
       return;
     }
-    const tick = Math.floor((event.clientX - box.left) / pixelsPerTick / gridTicks) * gridTicks;
-    const row = rows[Math.floor((event.clientY - box.top) / rowHeight)];
+    const { x, y } = getAreaPoint(event);
+    const distance = Math.hypot(x - marquee.startX, y - marquee.startY);
+    setMarquee({ ...marquee, x, y, isActive: marquee.isActive || distance > DRAG_THRESHOLD });
+  };
+
+  const handleAreaUp = () => {
+    if (!marquee) {
+      return;
+    }
+    setMarquee(null);
+    if (marquee.isActive) {
+      onSelect(getMarqueeIds(marquee));
+      return;
+    }
+    if (selected.size > 0 || isSelecting) {
+      onSelect(new Set());
+      return;
+    }
+    const tick = Math.floor(marquee.startX / pixelsPerTick / gridTicks) * gridTicks;
+    const row = rows[Math.floor(marquee.startY / rowHeight)];
     if (row && tick >= 0 && tick < length) {
       onAdd(row.value, tick);
     }
@@ -112,20 +204,23 @@ function NoteGrid({
     }
     const element = event.currentTarget as HTMLElement;
     const box = element.getBoundingClientRect();
+    const isAtEdge = box.width > RESIZE_WIDTH * 2 && event.clientX > box.right - RESIZE_WIDTH;
     element.setPointerCapture(event.pointerId);
     setDrag({
       id: note.id,
-      mode:
-        box.width > RESIZE_WIDTH * 2 && event.clientX > box.right - RESIZE_WIDTH
-          ? 'resize'
-          : 'move',
+      mode: isAtEdge && !event.altKey ? 'resize' : 'move',
       ticks: 0,
       rows: 0,
+      isCopy: false,
       startX: event.clientX,
       startY: event.clientY,
+      startTime: event.timeStamp,
       hasMoved: false,
     });
   };
+
+  const isInDrag = (id: number) =>
+    !!drag && (drag.id === id || (selected.has(id) && selected.has(drag.id)));
 
   const handlePointerMove = (event: PointerEvent) => {
     if (!drag || disabled) {
@@ -133,12 +228,31 @@ function NoteGrid({
     }
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    const hasMoved = drag.hasMoved || Math.hypot(dx, dy) > DRAG_THRESHOLD;
+    if (!drag.hasMoved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) {
+      return;
+    }
+    const ticks = Math.round(dx / pixelsPerTick / gridTicks) * gridTicks;
+    if (drag.mode === 'resize') {
+      setDrag({ ...drag, hasMoved: true, ticks });
+      return;
+    }
+    const dragged = notes.filter((note) => isInDrag(note.id));
+    const noteTicks = dragged.map((note) => note.tick);
+    const noteRows = dragged.map(getRow);
     setDrag({
       ...drag,
-      hasMoved,
-      ticks: hasMoved ? Math.round(dx / pixelsPerTick / gridTicks) * gridTicks : 0,
-      rows: hasMoved && drag.mode === 'move' ? Math.round(dy / rowHeight) : 0,
+      hasMoved: true,
+      isCopy: event.altKey,
+      ticks: clampDelta(
+        ticks,
+        -Math.floor(Math.min(...noteTicks) / gridTicks) * gridTicks,
+        Math.floor((length - 1 - Math.max(...noteTicks)) / gridTicks) * gridTicks,
+      ),
+      rows: clampDelta(
+        Math.round(dy / rowHeight),
+        -Math.min(...noteRows),
+        rows.length - 1 - Math.max(...noteRows),
+      ),
     });
   };
 
@@ -146,13 +260,34 @@ function NoteGrid({
     if (!drag) {
       return;
     }
-    if (!drag.hasMoved) {
-      onSelect(drag.id, event.shiftKey || event.metaKey || event.ctrlKey);
-    } else if (drag.ticks !== 0 || drag.rows !== 0) {
-      onDrag(drag.id, { mode: drag.mode, ticks: drag.ticks, rows: drag.rows });
-    }
     setDrag(null);
+    if (drag.hasMoved) {
+      if (drag.ticks !== 0 || drag.rows !== 0) {
+        const isCopy = drag.mode === 'move' && event.altKey;
+        onDrag(drag.id, { mode: drag.mode, ticks: drag.ticks, rows: drag.rows, isCopy });
+      }
+      return;
+    }
+    if (disabled) {
+      return;
+    }
+    const isLongPress = event.timeStamp - drag.startTime > LONG_PRESS_MS;
+    if (isSelecting || isLongPress || isAdditiveEvent(event)) {
+      toggleSelected(drag.id);
+    } else {
+      onDelete(drag.id);
+    }
   };
+
+  const getNoteStyle = (note: EditorNote, ticks: number, rowOffset: number, extra: number) => ({
+    left: Math.max(0, note.tick + ticks) * pixelsPerTick,
+    top: (getRow(note) + rowOffset) * rowHeight + 2,
+    width: Math.max(6, (note.duration + extra) * pixelsPerTick),
+    height: rowHeight - 5,
+    opacity: 0.45 + (note.velocity / 127) * 0.55,
+  });
+
+  const shownSelection = marquee?.isActive ? getMarqueeIds(marquee) : selected;
 
   return (
     <div
@@ -194,13 +329,15 @@ function NoteGrid({
               </span>
             ))}
           </div>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: canvas-like editing surface */}
           <div
             ref={areaRef}
             data-testid="note-area"
-            className="relative"
+            className={clsx('relative', isSelecting && 'touch-none')}
             style={{ width, height: rows.length * rowHeight }}
-            onClick={handleAreaClick}
+            onPointerDown={handleAreaDown}
+            onPointerMove={handleAreaMove}
+            onPointerUp={handleAreaUp}
+            onPointerCancel={() => setMarquee(null)}
           >
             <svg
               className="pointer-events-none absolute inset-0 text-base-content"
@@ -253,12 +390,12 @@ function NoteGrid({
               />
             </svg>
             {notes.map((note) => {
-              const isSelected = selected.has(note.id);
-              const isDragged =
-                !!drag?.hasMoved && (drag.id === note.id || (isSelected && selected.has(drag.id)));
-              const ticks = isDragged ? drag.ticks : 0;
+              const isSelected = shownSelection.has(note.id);
+              const isDragged = !!drag?.hasMoved && !drag.isCopy && isInDrag(note.id);
               const isResize = isDragged && drag.mode === 'resize';
-              const row = getRow(note) + (isDragged ? drag.rows : 0);
+              const isMove = isDragged && !isResize;
+              const rowOffset = isMove ? drag.rows : 0;
+              const row = getRow(note) + rowOffset;
               if (row < 0 || row >= rows.length) {
                 return null;
               }
@@ -277,21 +414,50 @@ function NoteGrid({
                       : 'border-base-100',
                     disabled ? 'cursor-default' : 'cursor-grab',
                   )}
-                  style={{
-                    left: Math.max(0, note.tick + (isResize ? 0 : ticks)) * pixelsPerTick,
-                    top: row * rowHeight + 2,
-                    width: Math.max(6, (note.duration + (isResize ? ticks : 0)) * pixelsPerTick),
-                    height: rowHeight - 5,
-                    opacity: 0.45 + (note.velocity / 127) * 0.55,
-                  }}
+                  style={getNoteStyle(
+                    note,
+                    isMove ? drag.ticks : 0,
+                    rowOffset,
+                    isResize ? drag.ticks : 0,
+                  )}
                   onPointerDown={(event) => handlePointerDown(event, note)}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
                   onPointerCancel={() => setDrag(null)}
-                  onDblClick={() => onDelete(note.id)}
-                />
+                >
+                  {!disabled && note.duration * pixelsPerTick > RESIZE_WIDTH * 2 && (
+                    <span className="absolute inset-y-0 right-0 w-2.5 cursor-ew-resize" />
+                  )}
+                </button>
               );
             })}
+            {drag?.hasMoved &&
+              drag.isCopy &&
+              notes
+                .filter((note) => isInDrag(note.id))
+                .map((note) => (
+                  <span
+                    key={note.id}
+                    data-copy={note.id}
+                    className={clsx(
+                      'pointer-events-none absolute z-2 rounded-[3px] border border-base-content',
+                      color,
+                    )}
+                    style={getNoteStyle(note, drag.ticks, drag.rows, 0)}
+                  />
+                ))}
+            {marquee?.isActive && (
+              <span
+                data-testid="marquee"
+                className="pointer-events-none absolute z-3 border border-primary bg-primary/15"
+                style={{
+                  left: Math.min(marquee.startX, marquee.x),
+                  top: Math.min(marquee.startY, marquee.y),
+                  width: Math.abs(marquee.x - marquee.startX),
+                  height: Math.abs(marquee.y - marquee.startY),
+                }}
+              />
+            )}
           </div>
         </div>
       </div>

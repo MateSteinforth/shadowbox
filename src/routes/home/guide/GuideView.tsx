@@ -1,5 +1,8 @@
 import { useState } from 'preact/hooks';
+import { Link } from 'wouter-preact';
+import Icon from '~/components/Icon';
 import { COMBO_SECTIONS, ComboSection, MANUAL_URL, SYSTEM_SECTIONS } from './combos';
+import { APP_SECTIONS } from './sections';
 
 function filterSections(sections: ComboSection[], query: string) {
   return sections
@@ -54,8 +57,29 @@ function GuideView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-xl font-semibold">Button combos</h1>
+      <h1 className="text-xl font-semibold">What Shadowbox does</h1>
+      <p className="text-sm">
+        Shadowbox edits the projects and samples of your EP-133. Choose a project at the top, change
+        it in the sections below and press Save to write it to the device. Samples are sent right
+        away, without Save.
+      </p>
+      <nav className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Sections of Shadowbox">
+        {APP_SECTIONS.map(({ path, icon, title, text }) => (
+          <Link
+            key={path}
+            href={path}
+            className="card border border-base-300 bg-base-100 px-3 py-2 text-sm hover:border-primary"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <Icon name={icon} className="size-4 shrink-0 text-primary" />
+              {title}
+            </span>
+            <span className="opacity-70">{text}</span>
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h2 className="mr-auto text-xl font-semibold">Button combos on the device</h2>
         <input
           type="search"
           className="input input-sm w-52"

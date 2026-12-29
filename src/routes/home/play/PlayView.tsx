@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
-import { padGroupAtom, savingStatusAtom } from '~/atoms/editor';
+import { padSelectionAtom, savingStatusAtom } from '~/atoms/editor';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
 import usePadDrop from '~/hooks/usePadDrop';
 import usePadTiles, { UNKNOWN_TILES } from '~/hooks/usePadTiles';
+import { EditorDoc, getPad } from '~/lib/editor/doc';
+import { decodePad, getPadFileName, patchPad } from '~/lib/editor/pads';
 import { getActiveProject, loadProjectOnDevice } from '~/lib/editor/save';
 import { CONTROLS, getPadNote, sendControl, sendNoteOff, sendNoteOn } from '~/lib/midi/live';
 import { showToast } from '~/lib/toast';
+import { getPadDisplayName } from '~/lib/utils';
 import PadsLayout from '../pads/PadsLayout';
 import SettingSlider from '../pads/SettingSlider';
 import EffectPad from './EffectPad';
@@ -23,9 +26,10 @@ function PlayView() {
   const { device } = useDevice();
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
   const savingStatus = useAtomValue(savingStatusAtom);
-  const { session, doc } = useEditor();
+  const { session, doc, canEdit, apply, save } = useEditor();
   const queryClient = useQueryClient();
-  const group = useAtomValue(padGroupAtom);
+  const [{ group, pads }, setPadSelection] = useAtom(padSelectionAtom);
+  const keysPad = pads[0] ?? 0;
   const getTiles = usePadTiles();
   const { onDropFiles } = usePadDrop();
   const [velocity, setVelocity] = useState(100);
@@ -92,7 +96,11 @@ function PlayView() {
     updateHeld(new Map());
   };
 
-  const pressPad = (note: number) => press(`pad-${note}`, [note]);
+  const pressPad = (pad: number) => {
+    const note = getPadNote(group, pad);
+    setPadSelection({ group, pads: [pad] });
+    press(`pad-${note}`, [note]);
+  };
   const releasePad = (note: number) => release(`pad-${note}`);
 
   useEffect(
@@ -131,7 +139,7 @@ function PlayView() {
       event.preventDefault();
       const note = getPadNote(group, pad);
       pressedKeys.set(event.code, note);
-      pressPad(note);
+      pressPad(pad);
     };
     const handleKeyUp = (event: KeyboardEvent) => {
       const note = pressedKeys.get(event.code);
@@ -165,13 +173,72 @@ function PlayView() {
   };
 
   const isKnown = !!doc && !isOtherActive;
+  const keysPadName = getPadDisplayName(group, keysPad);
+  const getPlayMode = (source: EditorDoc | undefined) => {
+    const raw = source ? getPad(source, group, keysPad) : null;
+    return raw ? decodePad(raw).playMode : null;
+  };
+  const playMode = isKnown ? getPlayMode(doc) : null;
+  const savedPlayMode = isKnown ? getPlayMode(session?.base.doc) : null;
+
+  const setKeyMode = () => {
+    if (!canEdit || playMode === null || playMode === 'key') {
+      return;
+    }
+    apply((current) => {
+      const name = getPadFileName(group, keysPad);
+      const raw = current.pads[name];
+      return raw
+        ? { ...current, pads: { ...current.pads, [name]: patchPad(raw, { playMode: 'key' }) } }
+        : current;
+    });
+  };
+
+  const renderKeysHint = (isChord: boolean) => {
+    if (isChord && canEdit && playMode === 'key' && savedPlayMode !== 'key') {
+      return (
+        <div className="flex items-center gap-3 text-sm">
+          <p className="flex-1">
+            Pad {keysPadName} is now in key mode. Save it to the device to hear chords, then press
+            KEYS there.
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={save}>
+            Save
+          </button>
+        </div>
+      );
+    }
+    if (isChord && canEdit && playMode !== null && playMode !== 'key') {
+      return (
+        <div className="flex items-center gap-3 text-sm">
+          <p className="flex-1">
+            Pad {keysPadName} is not in key mode, so it plays only one note of a chord.
+          </p>
+          <button type="button" className="btn btn-sm" onClick={setKeyMode}>
+            Use key mode
+          </button>
+        </div>
+      );
+    }
+    return (
+      <p className="text-sm opacity-70">
+        Select pad {keysPadName} on the device and press KEYS there to play it as notes.
+        {playMode === null
+          ? ' Chords only sound on pads in key mode.'
+          : ' Hit another pad here to change it. A chord switches the pad to key mode.'}
+      </p>
+    );
+  };
 
   return (
     <PadsLayout
-      tiles={isKnown ? getTiles(group) : UNKNOWN_TILES}
+      tiles={(isKnown ? getTiles(group) : UNKNOWN_TILES).map((tile, pad) => ({
+        ...tile,
+        isKeysPad: pad === keysPad,
+      }))}
       pressed={(pad) => held.has(getPadNote(group, pad))}
       disabled={disabled}
-      onHold={(pad) => pressPad(getPadNote(group, pad))}
+      onHold={pressPad}
       onRelease={(pad) => releasePad(getPadNote(group, pad))}
       onDropFiles={onDropFiles}
       controls={
@@ -248,6 +315,8 @@ function PlayView() {
           <PianoKeys
             held={held}
             disabled={disabled}
+            hint={renderKeysHint}
+            onChord={setKeyMode}
             onPress={(root, notes) => press(`key-${root}`, notes)}
             onRelease={(root) => release(`key-${root}`)}
           />

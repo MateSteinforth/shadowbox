@@ -71,7 +71,7 @@ function EffectStrips({
           </>
         )}
         <p className="mt-auto text-center text-xs opacity-70">
-          Turn up Effect on a group to hear it.
+          One effect for all groups. FX send sets how much each group uses it.
         </p>
       </Strip>
       <Strip title="Master" label="Master" headerClassName={HEADER}>

@@ -6,22 +6,19 @@ import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
 import { SKU_EP133 } from '~/lib/constants';
-import {
-  addBackup,
-  deleteBackup,
-  downloadBackup,
-  listBackups,
-  ProjectBackup,
-} from '~/lib/editor/backups';
+import { deleteBackup, downloadBackup, listBackups, ProjectBackup } from '~/lib/editor/backups';
+import { backUpProject } from '~/lib/editor/fullBackup';
 import { writeProject } from '~/lib/editor/save';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import FullBackupSection from './FullBackupSection';
 
+const PROJECT_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 function BackupsView() {
   const queryClient = useQueryClient();
   const { device } = useDevice();
-  const { session, isDirty, canEdit } = useEditor();
+  const { session, isDirty } = useEditor();
   const [savingStatus, setSavingStatus] = useAtom(savingStatusAtom);
   const { data: backups = [], error } = useQuery({
     queryKey: ['backups', !!savingStatus],
@@ -29,8 +26,7 @@ function BackupsView() {
     networkMode: 'always',
     retry: false,
   });
-  const canRestore =
-    device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !savingStatus;
+  const isReady = device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !savingStatus;
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -41,6 +37,17 @@ function BackupsView() {
     }
     await queryClient.invalidateQueries({ queryKey: ['backups'] });
   };
+
+  const handleBackUp = (projectId: number) =>
+    run(async () => {
+      try {
+        setSavingStatus(`Reading project ${projectId}...`);
+        await backUpProject(projectId);
+        showToast(`Project ${projectId} was backed up`, 'info');
+      } finally {
+        setSavingStatus(null);
+      }
+    });
 
   const handleRestore = (backup: ProjectBackup) => {
     const isOpen = session?.projectId === String(backup.projectId);
@@ -68,32 +75,50 @@ function BackupsView() {
   };
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <h1 className="text-xl font-semibold">Backups</h1>
-      <FullBackupSection />
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-semibold">Projects</h2>
-        {session && canEdit && (
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() =>
-              run(async () => {
-                await addBackup(Number(session.projectId), session.base.bytes);
-              })
-            }
-          >
-            Back up project {session.projectId}
-          </button>
-        )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <FullBackupSection />
+        <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
+          <h2 className="font-semibold">One project</h2>
+          <p className="text-sm">Choose a project to back it up now, without its samples.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {PROJECT_IDS.map((projectId) => {
+              const latest = backups.find((backup) => backup.projectId === projectId);
+              return (
+                <button
+                  type="button"
+                  key={projectId}
+                  className="btn h-12 min-w-0 flex-col gap-0 px-2"
+                  aria-label={`Back up project ${projectId}`}
+                  disabled={!isReady}
+                  onClick={() => handleBackUp(projectId)}
+                >
+                  <span className="truncate">Project {projectId}</span>
+                  <span className="text-xs font-normal opacity-70">
+                    {latest
+                      ? new Date(latest.createdAt).toLocaleDateString(undefined, {
+                          day: 'numeric',
+                          month: 'short',
+                        })
+                      : 'No backup'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </div>
-      <p className="text-sm">
-        Before every save, the project on the device is copied here first. Backups stay in this
-        browser and hold the project without its samples. Download the ones you want to keep.
-      </p>
+      <div>
+        <h2 className="font-semibold">Saved project backups</h2>
+        <p className="text-sm opacity-70">
+          Every save also puts the previous version here. These backups stay in this browser, so
+          download the ones you want to keep.
+        </p>
+      </div>
       {error && <p className="text-sm text-error">{error.message}</p>}
       {backups.length === 0 ? (
-        <p className="py-8 text-center opacity-70">No backups yet.</p>
+        <p className="py-4 text-center opacity-70">No backups yet.</p>
       ) : (
         <ul className="card divide-y divide-base-300 border border-base-300 bg-base-100">
           {backups.map((backup) => (
@@ -105,7 +130,7 @@ function BackupsView() {
               <button
                 type="button"
                 className="btn btn-sm"
-                disabled={!canRestore}
+                disabled={!isReady}
                 onClick={() => handleRestore(backup)}
               >
                 Restore

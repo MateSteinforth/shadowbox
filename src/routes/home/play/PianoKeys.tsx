@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import Icon from '~/components/Icon';
 import { CHORDS, Chord, getChordNotes } from './chords';
@@ -12,11 +13,15 @@ const MAX_OCTAVE = 8;
 function PianoKeys({
   held,
   disabled,
+  hint,
+  onChord,
   onPress,
   onRelease,
 }: {
   held: Set<number>;
   disabled: boolean;
+  hint: (isChord: boolean) => ComponentChildren;
+  onChord: () => void;
   onPress: (root: number, notes: number[]) => void;
   onRelease: (root: number) => void;
 }) {
@@ -79,7 +84,12 @@ function PianoKeys({
             title={item.name}
             className={clsx('btn btn-sm px-0', item === chord && 'btn-primary')}
             disabled={disabled}
-            onClick={() => setChord(item)}
+            onClick={() => {
+              setChord(item);
+              if (item !== CHORDS[0]) {
+                onChord();
+              }
+            }}
           >
             {item.label}
           </button>
@@ -102,10 +112,7 @@ function PianoKeys({
             ),
         )}
       </div>
-      <p className="text-sm opacity-70">
-        Select a pad on the device and press KEYS there to play it as notes. Chords only sound on
-        pads in key mode, which you can set in Edit.
-      </p>
+      {hint(chord !== CHORDS[0])}
     </div>
   );
 }

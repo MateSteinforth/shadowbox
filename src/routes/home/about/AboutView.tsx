@@ -11,16 +11,8 @@ function AboutView() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <h1 className="text-xl font-semibold">Shadowbox</h1>
       <p>
-        Edit and export projects of the EP-133 in your browser. Based on{' '}
-        <a
-          className="link"
-          href="https://github.com/phones24/ep133-export-to-daw"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          EP-133: Export To DAW
-        </a>{' '}
-        by phones24 (Randomware Audio), modified by Mate Steinforth since December 2026.
+        Edit, play, back up and export projects of the EP-133 in your browser. Made by Mate
+        Steinforth.
       </p>
       <p>
         This project is not affiliated with or officially authorized by Teenage Engineering. It is
@@ -54,6 +46,18 @@ function AboutView() {
           GitHub
         </a>
       </div>
+      <p className="text-sm opacity-70">
+        Based on{' '}
+        <a
+          className="link"
+          href="https://github.com/phones24/ep133-export-to-daw"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          EP-133: Export To DAW
+        </a>{' '}
+        by phones24 (Randomware Audio), modified by Mate Steinforth since December 2026.
+      </p>
     </div>
   );
 }

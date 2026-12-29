@@ -18,10 +18,10 @@ Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup 
   - **Kits:** drop your own audio files onto 12 pads, trim them, slice a loop across the pads at its hits or in equal parts, normalize, tune all samples to the same root note, and send them to the sample slots and pads of a group
   - **Samples:** upload any number of audio files to numbered slots, drag samples from the device or your computer onto pads, listen to, download and delete them, and find the ones no project uses
 - **Song:** arrange scenes in song order, change which pattern each group plays, duplicate and delete scenes
-- **Patterns:** add, move, resize and delete notes, change velocity, pitch and length, with a piano roll per pad
+- **Patterns:** add and delete notes with a click, move, resize and duplicate them alone or as a selection, change velocity, pitch and length, with a piano roll per pad
 - **Mixer:** channel strips with 12 fader settings per group, tempo, master effect, compressor and sidechain
 - **Export:** see [below](#export)
-- **Backups:** every save keeps a copy of the previous version, which you can restore or download. Save or restore the whole device, with samples, as a `.pak` file
+- **Backups:** every save keeps a copy of the previous version, which you can restore or download. Back up any single project, or save and restore the whole device, with samples, as a `.pak` file
 - **Guide:** button combos and system codes, with links to the official manual
 
 Projects are only written when you press Save. The app then checks the project, stores a backup, writes it and reads it back to compare.
