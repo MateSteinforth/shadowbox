@@ -1,12 +1,14 @@
+<img src="./docs/images/shadowbox.gif" alt="Shadowbox logo: a boxer made of dots, shadowboxing" width="200" />
+
 # Shadowbox
 
-Edit your EP-133 projects in the browser and export them to your DAW.
+Edit, play and back up your EP-133 projects in the browser, with or without the device, and export them to your DAW.
 
 ![Pad editor](./public/shadowbox.png)
 
 **This project is not affiliated with or officially authorized by Teenage Engineering.**
 
-> Shadowbox is a modified version of [EP-133: Export To DAW](https://github.com/phones24/ep133-export-to-daw) by phones24, changed since December 2026 by Mate Steinforth. It adds the editor, a new interface and real group audio in Ableton exports. Like the original, it is licensed under the [GNU AGPL v3](./LICENSE) and comes without any warranty.
+> Shadowbox is a modified version of [EP-133: Export To DAW](https://github.com/phones24/ep133-export-to-daw) by phones24, changed since December 2026 by Mate Steinforth. It adds the editor, a workspace that needs no device, a new interface and real group audio. Like the original, it is licensed under the [GNU AGPL v3](./LICENSE) and comes without any warranty.
 
 ## Editor
 
@@ -22,7 +24,13 @@ Edit the projects on a connected EP-133, or work without the device in a workspa
   - **Samples:** upload any number of audio files to numbered slots, drag samples from the device or your computer onto pads, listen to, download and delete them, and find the ones no project uses
 - **Song:** arrange scenes in song order, change which pattern each group plays, duplicate and delete scenes
 - **Patterns:** add and delete notes with a click, move, resize and duplicate them alone or as a selection, change velocity, pitch and length, with a piano roll per pad. Quantize a selection or everything with adjustable strength and swing, humanize, vary and add fills
+
+  ![Pattern editor](./docs/images/patterns.png)
+
 - **Mixer:** channel strips with 12 fader settings per group, master effect, compressor and sidechain
+
+  ![Mixer](./docs/images/mixer.png)
+
 - **Export:** see [below](#export)
 - **Workspace:** nine projects and their samples in the browser, without a device. Start empty, open a `.pak` file or copy everything from the EP-133, edit and preview, then send the projects you choose. The preview has no effects
 - **Backups:** the previous version is kept before changes are sent, which you can restore or download. Back up any single project, or save and restore the whole device, with samples, as a `.pak` file
@@ -34,7 +42,19 @@ Samples are written when you press Send and deleted when you confirm Delete. Ove
 
 The project format is reverse engineered, so make a full backup with the EP Sample Tool first.
 
-It works in browsers with WebMIDI, such as Chrome and Edge on a computer and Chrome on Android. It does not work on iPhones and iPads.
+### Working with the device
+
+- **Use one app at a time.** Close other Shadowbox tabs, the EP Sample Tool and similar apps. The EP-133 gets confused when two apps talk to it at once.
+- **Play needs MIDI clock set to IN.** On the device, press SHIFT + ERASE, type 101, press ENTER.
+- **Play may wait a few seconds** after a project was opened or sent. The EP-133 can hang and restart if it plays too soon after a file transfer.
+- **Don't press Play on the device itself** while Shadowbox is loading or sending, for the same reason.
+- **If the device shows `ERR LFS` or stops answering,** turn it off and on again. Shadowbox sends nothing more until it reconnects. Then check your projects, and use the Backups page if something is missing.
+
+Tested with OS 2.6.1.
+
+### Browsers
+
+Shadowbox works in browsers with WebMIDI, such as Chrome and Edge on a computer and Chrome on Android. It does not work on iPhones and iPads.
 
 ## Development
 
@@ -42,6 +62,14 @@ It works in browsers with WebMIDI, such as Chrome and Edge on a computer and Chr
 pnpm install
 pnpm dev
 ```
+
+To test on a real EP-133, connect it, close all other apps that use it and run this with a project number:
+
+```sh
+node scripts/device_test.mjs 5
+```
+
+It uploads and chops a sample, edits, sends and plays the project, then puts everything back and compares it. It needs Google Chrome and stores a backup of the project first. Set `CHROME_PATH` if Chrome is not in the default folder on a Mac.
 
 Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and an entry to `src/routes/home/shell/views.ts`. Static hosts also need the path in `scripts/build_pages.sh`.
 
