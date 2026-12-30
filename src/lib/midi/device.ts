@@ -23,6 +23,7 @@ import {
   getDeviceFault,
   isDebugFrame,
 } from './fault';
+import { watchForFlood } from './flood';
 import { noteOwnRequest, noteUnclaimedAnswer } from './others';
 import { TEDevice, TEDeviceIdentification, TESysexMessage } from './types';
 import {
@@ -398,6 +399,7 @@ export function getDeviceOutputPort() {
 
 export function setDeviceInputPort(port: MIDIInput | null) {
   deviceInputPort = port;
+  watchForFlood(port);
 }
 
 export function setDeviceOutputPort(port: MIDIOutput | null) {

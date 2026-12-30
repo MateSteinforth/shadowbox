@@ -9,15 +9,18 @@ import {
   setSoundMetadata,
 } from '~/lib/midi/fs';
 import { TEFileNode, TESoundMetadata } from '~/lib/midi/types';
-import { createDeviceMonitor, DeviceFaultError, DeviceMonitor } from '~/lib/stems/deviceMonitor';
-import { MIDI_STOP } from '~/lib/stems/transport';
+import {
+  checkDeviceIsIdle,
+  createDeviceMonitor,
+  DeviceFaultError,
+  DeviceMonitor,
+} from '~/lib/stems/deviceMonitor';
 import { Group, Sound } from '~/types/types';
 import { withDevice } from './deviceLock';
 import { loadEditorBase } from './doc';
 import { decodePad } from './pads';
 import { getSoundIdFromNode } from './samples';
 
-const PREFLIGHT_MS = 1_200;
 const PROJECT_COUNT = 9;
 const SETTINGS_PER_WRITE = 8;
 const STRING_SETTINGS = ['sound.playmode', 'time.mode'];
@@ -57,17 +60,14 @@ async function runSession<T>(
   onProgress: (status: string) => void,
   action: (monitor: DeviceMonitor) => Promise<T>,
 ) {
-  const output = getDeviceOutputPort();
-  if (!output) {
+  if (!getDeviceOutputPort()) {
     throw new Error('EP-133 is not connected.');
   }
   const monitor = createDeviceMonitor();
 
   try {
     onProgress('Checking device...');
-    output.send([MIDI_STOP]);
-    await new Promise((resolve) => setTimeout(resolve, PREFLIGHT_MS));
-    monitor.assertHealthy();
+    await checkDeviceIsIdle(monitor);
     const result = await action(monitor);
     monitor.assertHealthy();
     return result;

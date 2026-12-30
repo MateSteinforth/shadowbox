@@ -2,6 +2,7 @@ import { getDeviceInputPort } from '../midi/device';
 import { DeviceFaultError, isDebugFrame } from '../midi/fault';
 
 const NOTE_ON = 0x90;
+const LISTEN_MS = 1_200;
 
 export { DeviceFaultError };
 
@@ -49,3 +50,12 @@ export function createDeviceMonitor() {
 }
 
 export type DeviceMonitor = ReturnType<typeof createDeviceMonitor>;
+
+export async function checkDeviceIsIdle(monitor: DeviceMonitor) {
+  monitor.resetNotes();
+  await new Promise((resolve) => setTimeout(resolve, LISTEN_MS));
+  monitor.assertHealthy();
+  if (monitor.getNoteCount() > 0) {
+    throw new Error('The EP-133 is playing, so nothing was sent. Stop it and try again.');
+  }
+}

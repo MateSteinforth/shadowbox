@@ -26,7 +26,7 @@ import { getClockIntervalMs, MIDI_STOP, playAndCapture } from './transport';
 
 const SETTLE_MS = 6_000;
 const SWITCH_MS = 300;
-const AFTER_STOP_MS = 1_700;
+const AFTER_STOP_MS = 3_000;
 const LATENCY_MARGIN_MS = 250;
 const MAX_LATENCY_MS = 150;
 const SILENCE_PEAK = 0.0005;

@@ -20,7 +20,7 @@ const PADS_PER_GROUP = 12;
 const NOTE_OFFSETS = [9, 10, 11, 6, 7, 8, 3, 4, 5, 0, 1, 2];
 
 const OWN_NOTE_MS = 300;
-const AFTER_STOP_MS = 1_500;
+const AFTER_STOP_MS = 3_000;
 
 let lastNoteSentAt = Number.NEGATIVE_INFINITY;
 

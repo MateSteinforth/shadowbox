@@ -14,14 +14,17 @@ import {
   putProjectArchive,
   setActiveNode,
 } from '~/lib/midi/fs';
-import { createDeviceMonitor, DeviceFaultError, DeviceMonitor } from '~/lib/stems/deviceMonitor';
-import { MIDI_STOP } from '~/lib/stems/transport';
+import {
+  checkDeviceIsIdle,
+  createDeviceMonitor,
+  DeviceFaultError,
+  DeviceMonitor,
+} from '~/lib/stems/deviceMonitor';
 import { parseArchive } from './archive';
 import { addBackup, dropRecentBackup } from './backups';
 import { withDevice } from './deviceLock';
 import { isSameArchive } from './doc';
 
-const PREFLIGHT_MS = 1_200;
 const SWITCH_MS = 500;
 const SETTLE_MS = 3_000;
 
@@ -97,8 +100,7 @@ async function runWrite({
   rebase,
 }: WriteOptions) {
   let data = requested;
-  const output = getDeviceOutputPort();
-  if (!output) {
+  if (!getDeviceOutputPort()) {
     throw new Error('EP-133 is not connected.');
   }
   if (parseArchive(data).entries.length === 0) {
@@ -109,9 +111,7 @@ async function runWrite({
 
   try {
     onProgress('Checking device...');
-    output.send([MIDI_STOP]);
-    await wait(PREFLIGHT_MS);
-    monitor.assertHealthy();
+    await checkDeviceIsIdle(monitor);
 
     const rootId = await findNode('/projects');
     const nodeId = await findNode(`/projects/${getProjectName(projectId)}`);

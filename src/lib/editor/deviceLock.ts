@@ -1,4 +1,5 @@
 import { DeviceFaultError, getDeviceFault } from '../midi/fault';
+import { waitForFlood } from '../midi/flood';
 import { waitForOtherApps } from '../midi/others';
 
 const LOCK_NAME = 'ep133-device';
@@ -7,6 +8,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 async function runAlone<T>(task: () => Promise<T>) {
   await waitForOtherApps();
+  await waitForFlood();
   return task();
 }
 
