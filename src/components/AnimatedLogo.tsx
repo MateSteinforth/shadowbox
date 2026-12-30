@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'preact/hooks';
-import framesUrl from '~/assets/logo-frames.bin?url';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import framesUrl from '~/assets/logo-frames.bin?url&inline';
 import Logo from './Logo';
 
 const SIZE = 1911;
@@ -61,7 +61,7 @@ function drawFrame(canvas: HTMLCanvasElement, box: Path2D, frames: Uint8Array, f
 
 function AnimatedLogo({ className }: { className: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fallbackRef = useRef<HTMLDivElement>(null);
+  const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
     let request = 0;
@@ -82,13 +82,15 @@ function AnimatedLogo({ className }: { className: string }) {
           if (frame !== lastFrame || motion.matches) {
             lastFrame = frame;
             drawFrame(canvas, box, frames, frame);
-            fallbackRef.current?.setAttribute('hidden', '');
           }
           request = requestAnimationFrame(step);
         };
         request = requestAnimationFrame(step);
       })
-      .catch((error) => console.warn(error));
+      .catch((error) => {
+        console.warn(error);
+        setHasFailed(true);
+      });
 
     return () => {
       isDone = true;
@@ -96,14 +98,11 @@ function AnimatedLogo({ className }: { className: string }) {
     };
   }, []);
 
-  return (
-    <div className={`relative shrink-0 ${className}`} aria-hidden="true">
-      <div ref={fallbackRef}>
-        <Logo className="absolute inset-0 size-full" />
-      </div>
-      <canvas ref={canvasRef} className="absolute inset-0 size-full" />
-    </div>
-  );
+  if (hasFailed) {
+    return <Logo className={`shrink-0 ${className}`} />;
+  }
+
+  return <canvas ref={canvasRef} className={`shrink-0 ${className}`} />;
 }
 
 export default AnimatedLogo;
