@@ -21,6 +21,7 @@ import {
   parseSysExGetFileDataResponse,
   parseSysexGetFileInitResponse,
 } from './fsSysex';
+import { noteTransfer } from './transferRest';
 import { TEFile, TEFileNode, TESoundMetadata } from './types';
 import { crc32, sanitizeBrokenJson } from './utils';
 
@@ -50,6 +51,8 @@ export async function getFile(
     buildSysExGetFileInitRequest(nodeId, offset, options),
   );
 
+  noteTransfer();
+
   if (!initResponseRaw) {
     throw new Error('Failed to get file init response from device');
   }
@@ -62,6 +65,7 @@ export async function getFile(
       TE_SYSEX_FILE,
       buildSysExGetFileDataRequest(pageIndex),
     );
+    noteTransfer();
 
     if (!chunkResponseRaw) {
       throw new Error('Failed to get file data response from device');
@@ -295,6 +299,7 @@ async function putFile(
     WRITE_TIMEOUT_MS,
   );
 
+  noteTransfer();
   onPage(0);
 
   if (response && response.rawData.length >= 2) {
@@ -312,6 +317,7 @@ async function putFile(
       buildSysExPutFileDataRequest(page, data.subarray(offset, offset + pageSize)),
       WRITE_TIMEOUT_MS,
     );
+    noteTransfer();
     onPage(Math.min(data.length, offset + pageSize));
     page += 1;
   }
@@ -323,6 +329,7 @@ async function putFile(
   );
   onPage(data.length);
   await initFileWriteSession();
+  noteTransfer();
 }
 
 export function putProjectArchive(

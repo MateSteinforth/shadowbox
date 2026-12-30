@@ -9,7 +9,7 @@ const MAX_WAIT_MS = 6_000;
 const POLL_MS = 200;
 const MESSAGE_EVERY_MS = 20_000;
 const MESSAGE =
-  'The EP-133 gets its own notes sent back by another program, over and over, which can freeze it. In Ableton Live or your DAW, turn off the MIDI output to the EP-133 or close the program.';
+  'The EP-133 is stuck repeating the same notes, so nothing is sent to it. It usually restarts by itself. If it does not, turn it off and on again.';
 
 let windowStart = Number.NEGATIVE_INFINITY;
 let noteCount = 0;

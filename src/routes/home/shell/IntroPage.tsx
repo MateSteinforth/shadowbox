@@ -3,8 +3,8 @@ import { useAtomValue } from 'jotai';
 import { Link, useLocation } from 'wouter-preact';
 import { projectIdAtom } from '~/atoms/project';
 import { workspaceOpenAtom } from '~/atoms/workspace';
+import AnimatedLogo from '~/components/AnimatedLogo';
 import Icon, { IconName } from '~/components/Icon';
-import Logo from '~/components/Logo';
 import useDevice from '~/hooks/useDevice';
 import { PATHS } from '~/lib/paths';
 import DeviceCard from './DeviceCard';
@@ -48,7 +48,7 @@ function IntroPage() {
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-5">
       <header className="flex items-center gap-4 max-sm:justify-center">
-        <Logo className="size-14 shrink-0" />
+        <AnimatedLogo className="size-32 sm:size-40" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Shadowbox</h1>
           <p className="text-sm opacity-70">

@@ -1,5 +1,6 @@
 import { useSetAtom } from 'jotai';
 import { feedbackDialogAtom } from '~/atoms/feedbackDialog';
+import AnimatedLogo from '~/components/AnimatedLogo';
 import { HAS_FEEDBACK } from '~/lib/constants';
 import Inspirations from './Inspirations';
 
@@ -8,6 +9,7 @@ function AboutView() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <AnimatedLogo className="size-40" />
       <h1 className="text-xl font-semibold">Shadowbox</h1>
       <p>
         Edit, play, back up and export projects of the EP-133 in your browser. Made by Mate

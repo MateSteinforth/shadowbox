@@ -20,6 +20,7 @@ import { getTicksPerBar } from '~/lib/editor/doc';
 import { locatePlayback } from '~/lib/editor/playback';
 import { clampBpm, getBpm, MIN_BPM, setBpm } from '~/lib/editor/projectSettings';
 import { createTransport, Transport, watchNotes } from '~/lib/midi/live';
+import { waitForTransferRest } from '~/lib/midi/transferRest';
 import { PATHS } from '~/lib/paths';
 import { showToast } from '~/lib/toast';
 import { createPreviewTransport, getPreviewSource } from '~/lib/workspace/transport';
@@ -175,6 +176,10 @@ function TransportBar() {
           return;
         }
         releaseRef.current = release;
+      }
+      await waitForTransferRest();
+      if (count !== startCountRef.current) {
+        return;
       }
       transportRef.current = createTransport(bpmRef.current);
       transportRef.current.start();
