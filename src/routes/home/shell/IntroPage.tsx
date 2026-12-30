@@ -5,6 +5,7 @@ import { projectIdAtom } from '~/atoms/project';
 import { workspaceOpenAtom } from '~/atoms/workspace';
 import AnimatedLogo from '~/components/AnimatedLogo';
 import Icon, { IconName } from '~/components/Icon';
+import OfflineStatus from '~/components/OfflineStatus';
 import useDevice from '~/hooks/useDevice';
 import { PATHS } from '~/lib/paths';
 import DeviceCard from './DeviceCard';
@@ -54,6 +55,7 @@ function IntroPage() {
           <p className="text-sm opacity-70">
             Edit, play and export EP-133 projects in the browser, with or without the device.
           </p>
+          <OfflineStatus />
         </div>
       </header>
 

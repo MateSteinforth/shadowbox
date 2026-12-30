@@ -1,6 +1,7 @@
 import { useSetAtom } from 'jotai';
 import { feedbackDialogAtom } from '~/atoms/feedbackDialog';
 import AnimatedLogo from '~/components/AnimatedLogo';
+import OfflineCard from '~/components/OfflineCard';
 import { HAS_FEEDBACK } from '~/lib/constants';
 import Inspirations from './Inspirations';
 
@@ -28,6 +29,7 @@ function AboutView() {
         </a>{' '}
         and comes without any warranty.
       </p>
+      <OfflineCard />
       <Inspirations />
       <div className="flex flex-wrap gap-2">
         {HAS_FEEDBACK && (

@@ -10,6 +10,7 @@ import {
 import { projectIdAtom } from '~/atoms/project';
 import { workspaceOpenAtom, workspaceVersionAtom } from '~/atoms/workspace';
 import { PakProject, PakSound } from '~/lib/editor/pak';
+import { requestPersistence } from '~/lib/persistence';
 import { store } from '~/lib/store';
 import { forgetBuffers } from '~/lib/workspace/player';
 import { saveWorkspace, WORKSPACE_KEY } from '~/lib/workspace/save';
@@ -49,6 +50,7 @@ function useWorkspace() {
 
   const open = async (projectId = '') => {
     setIsOpen(true);
+    requestPersistence();
     reset();
     await refresh();
     store.set(projectIdAtom, projectId);

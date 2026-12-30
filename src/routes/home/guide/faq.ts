@@ -24,6 +24,10 @@ export const FAQ = [
     answer: `<p>Yes. Open a workspace on the Start page. It holds nine projects and their samples in this browser. Start with an empty one, open a <code>.pak</code> backup file, or copy everything from your connected EP-133. You can then edit, chop, build kits, preview and export without a device. A <code>.tar</code> project file is added as a project, but it contains no samples.</p><p>Changes in a workspace never reach your EP-133 by themselves. Connect it and press "Send to EP-133" to choose the projects. The app shows which samples it would overwrite before it writes anything.</p><p>The preview plays samples, trims, pitch, levels, envelopes and mute groups. It has no effects, compressor, sidechain or fader automation, and time stretching also changes the pitch. Recording the real sound of each group and live control need the device.</p><p>The browser can delete its data, for example when you clear website data. Press "Download .pak" to keep a copy.</p>`,
   },
   {
+    question: `Does it work without internet?`,
+    answer: `<p>Yes. After the first visit Shadowbox is stored in your browser, and the Start page shows "Available offline". Editing, exporting and connecting your device then work without internet.</p><p>In Chrome and Edge you can also press "Install app" on the Start page to get its own window and icon. If you do not see the button, look for "Install" in the browser menu, or the app is installed already.</p><p>When you are online and there is a new version, a bar at the top lets you choose when to update.</p>`,
+  },
+  {
     question: `Why does a sample or change wait while the device is playing?`,
     answer: `<p>The EP-133 can crash when playback stops while the app is reading or writing files. So the app does one at a time: loading samples, selecting groups on the device and sending changes wait until you press Stop. If you start playback on the device itself, stop it before you send changes.</p>`,
   },

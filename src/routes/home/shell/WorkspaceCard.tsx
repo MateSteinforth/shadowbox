@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai';
 import { useRef, useState } from 'preact/hooks';
+import { storagePersistedAtom } from '~/atoms/appStatus';
 import { deviceBusyAtom, transportAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import useDevice from '~/hooks/useDevice';
@@ -25,6 +26,7 @@ function WorkspaceCard() {
   const isBusy = !!useAtomValue(deviceBusyAtom);
   const isPlaying = !!useAtomValue(transportAtom);
   const [plan, setPlan] = useState<TransferPlan | null>(null);
+  const isPersisted = useAtomValue(storagePersistedAtom);
   const inputRef = useRef<HTMLInputElement>(null);
   const openFile = useOpenFile();
   const runTask = useDeviceTask();
@@ -89,8 +91,10 @@ function WorkspaceCard() {
         ))}
       </dl>
       <p className="text-sm opacity-70">
-        Changes are saved in this browser by themselves and never touch your EP-133. The browser can
-        delete its data, so download a file now and then.
+        Changes are saved in this browser by themselves and never touch your EP-133.{' '}
+        {isPersisted
+          ? 'They stay until you clear the website data. Download a file now and then as a backup.'
+          : 'The browser can delete its data when space runs low, so download a file now and then.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <button

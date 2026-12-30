@@ -10,6 +10,18 @@ import { pageStructuredData, serializeStructuredData } from './src/lib/pageStruc
 
 const cloudflareConfigFiles = ['**/_redirects', '**/_headers', '**/_routes.json'];
 
+const onlineOnlyFiles = [
+  '**/ableton.jpg',
+  '**/bitwig.jpg',
+  '**/reaper.jpg',
+  '**/shadowbox.png',
+  '**/ms-icon-*.png',
+  '**/browserconfig.xml',
+  '**/robots.txt',
+  '**/sitemap.xml',
+  '**/404.html',
+];
+
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
@@ -46,23 +58,26 @@ export default defineConfig({
     svgr(),
     ViteMinifyPlugin({}),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       // devOptions: {
       //   enabled: true,
       // },
       workbox: {
         globPatterns: ['**/*'],
-        globIgnores: ['**/node_modules/**/*', ...cloudflareConfigFiles],
+        globIgnores: ['**/node_modules/**/*', ...cloudflareConfigFiles, ...onlineOnlyFiles],
         clientsClaim: true,
-        skipWaiting: true,
         maximumFileSizeToCacheInBytes: 1024 * 1024 * 10,
       },
-      includeAssets: ['**/*', ...cloudflareConfigFiles.map((pattern) => `!${pattern}`)],
+      includeAssets: [],
+      includeManifestIcons: false,
       manifest: {
         name: 'Shadowbox',
         short_name: 'Shadowbox',
+        id: base,
         description: 'Edit and export your EP-133 projects',
         theme_color: '#ffffff',
+        background_color: '#f1f2f2',
+        categories: ['music'],
         scope: base,
         start_url: base,
         display: 'standalone',
@@ -96,6 +111,26 @@ export default defineConfig({
             src: 'android-icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
+          },
+          {
+            src: 'icon-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
+          {
+            src: 'icon-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        screenshots: [
+          {
+            src: 'shadowbox.png',
+            sizes: '1280x850',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Pad editor',
           },
         ],
       },

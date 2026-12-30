@@ -1,11 +1,10 @@
 import * as Sentry from '@sentry/react';
 import { render } from 'preact';
 import App from './App';
-import { swUpdateAvailableAtom } from './atoms/swUpdate';
-import { store } from './lib/store';
 import './styles.css';
-import { registerSW } from 'virtual:pwa-register';
+import { watchAppUpdate } from './lib/appUpdate';
 import { startDeviceLog } from './lib/deviceLog';
+import { watchInstall } from './lib/install';
 
 startDeviceLog();
 
@@ -16,12 +15,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   });
 }
 
-registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    store.set(swUpdateAvailableAtom, true);
-  },
-});
+watchAppUpdate();
+watchInstall();
 
 const container = document.getElementById('app') || document.body;
 container.replaceChildren();

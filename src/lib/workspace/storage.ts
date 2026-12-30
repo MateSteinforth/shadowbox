@@ -5,6 +5,7 @@ import { PakProject, PakSound } from '~/lib/editor/pak';
 import { getBpm } from '~/lib/editor/projectSettings';
 import { TESoundMetadata } from '~/lib/midi/types';
 import { crc32 } from '~/lib/midi/utils';
+import { requestPersistence } from '~/lib/persistence';
 import { store } from '~/lib/store';
 import { Sound } from '~/types/types';
 import { completeProject, isEmptyProject } from './blank';
@@ -49,7 +50,7 @@ function writeSound(db: IDBObjectStore, { pcm, ...sound }: PakSound) {
 }
 
 export async function createWorkspace(projects: PakProject[], sounds: PakSound[]) {
-  await navigator.storage?.persist?.().catch(() => false);
+  await requestPersistence();
   await run<IDBValidKey>('readwrite', (db) => {
     db.clear();
     for (const project of projects) {

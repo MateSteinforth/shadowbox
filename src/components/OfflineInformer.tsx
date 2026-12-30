@@ -23,7 +23,7 @@ function OfflineInformer({ className }: { className?: string }) {
     <div
       className={clsx('bg-warning text-warning-content px-4 py-1 text-center text-sm', className)}
     >
-      You’re currently offline, but the app is still working just fine!
+      You are offline. Shadowbox keeps working.
     </div>
   );
 }

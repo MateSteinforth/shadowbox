@@ -52,6 +52,10 @@ The project format is reverse engineered, so make a full backup with the EP Samp
 
 Tested with OS 2.6.1.
 
+### Offline
+
+After the first visit Shadowbox works without internet, also with your EP-133 connected. In Chrome and Edge, press "Install app" on the Start page to get its own window and icon on Windows, macOS, Linux and Android. New versions are installed when you press Update, never in the middle of your work.
+
 ### Browsers
 
 Shadowbox works in browsers with WebMIDI, such as Chrome and Edge on a computer and Chrome on Android. It does not work on iPhones and iPads.
@@ -112,7 +116,7 @@ Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and
   - Embeds mono 16-bit instruments with trim, reverse, pitch, volume, pan, loops and envelopes
   - Supports up to 32 dynamically allocated tracker channels
 - Without the device: Drop a `.pak` or `.ppak` backup file to open it as a workspace, or view and export backups of the EP-1320 and EP-40
-- Works offline (Progressive Web App)
+- Works [offline](#offline)
 
 ## Real group audio
 

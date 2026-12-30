@@ -1,3 +1,5 @@
+import { requestPersistence } from '~/lib/persistence';
+
 const DB_NAME = 'ep-backups';
 const STORE = 'backups';
 const MAX_BACKUPS = 40;
@@ -50,7 +52,7 @@ export async function deleteBackup(id: number) {
 }
 
 export async function addBackup(projectId: number, data: Uint8Array) {
-  await navigator.storage?.persist?.().catch(() => false);
+  await requestPersistence();
   const id = (await runTransaction('readwrite', (store) =>
     store.add({ projectId, createdAt: Date.now(), data: data.slice() }),
   )) as number;
