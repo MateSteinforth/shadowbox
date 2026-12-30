@@ -5,6 +5,7 @@ import { useLocation } from 'wouter-preact';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import {
   exportBusyAtom,
+  playRequestAtom,
   savingStatusAtom,
   sendStatusAtom,
   switchingProjectAtom,
@@ -52,6 +53,8 @@ function TransportBar() {
   const hasCountIn = useAtomValue(countInAtom);
   const sendStatus = useAtomValue(sendStatusAtom);
   const isSwitching = useAtomValue(switchingProjectAtom);
+  const playRequest = useAtomValue(playRequestAtom);
+  const lastPlayRequestRef = useRef(playRequest);
   const [isStarting, setIsStarting] = useState(false);
   const startCountRef = useRef(0);
   const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -200,6 +203,16 @@ function TransportBar() {
     }
     start();
   };
+
+  const toggleRef = useRef(toggle);
+  toggleRef.current = toggle;
+
+  useEffect(() => {
+    if (playRequest !== lastPlayRequestRef.current) {
+      lastPlayRequestRef.current = playRequest;
+      toggleRef.current();
+    }
+  }, [playRequest]);
 
   const toggleRecording = () => {
     if (isRecording) {

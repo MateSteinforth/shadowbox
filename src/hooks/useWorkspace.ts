@@ -67,8 +67,8 @@ function useWorkspace() {
       }
       store.set(starterWorkspaceAtom, true);
       reset();
-      await refresh();
     }
+    await refresh();
     if (!store.get(projectIdAtom)) {
       store.set(projectIdAtom, String(projects[0]?.projectId ?? 1));
     }
@@ -87,7 +87,18 @@ function useWorkspace() {
     await open(projectId);
   };
 
-  const confirmReplace = () => !hasContent || window.confirm(REPLACE_WORKSPACE_MESSAGE);
+  const confirmReplace = () =>
+    !hasContent || overview.starter === 'untouched' || window.confirm(REPLACE_WORKSPACE_MESSAGE);
+
+  const startEmpty = async () => {
+    if (!(await saveWorkspace()) || !confirmReplace()) {
+      return;
+    }
+    await createWorkspace([], []);
+    reset();
+    await refresh();
+    store.set(projectIdAtom, '1');
+  };
 
   return {
     isOpen,
@@ -100,6 +111,7 @@ function useWorkspace() {
     close,
     create,
     confirmReplace,
+    startEmpty,
     refresh,
   };
 }

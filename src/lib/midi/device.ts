@@ -167,7 +167,7 @@ async function sendIdentAndWaitForReponse(output: MIDIOutput, timeoutMs: number 
     }, timeoutMs);
 
     const handleMidiMessage = (inputPort: MIDIInput, requestId: number, data: Uint8Array) => {
-      if (requestId === 0) {
+      if (requestId === 0 && parseMidiIdentityResponse(data)) {
         clearTimeout(timeoutId);
         messageHandler.delete(requestId);
         resolve({ inputPort, data });

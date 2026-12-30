@@ -57,6 +57,7 @@ export const cancelSavingAtom = atom<{ cancel: () => void } | null>(null);
 export const assignedSoundsAtom = atom<Record<number, Sound>>({});
 export const soundLibraryAtom = atom<Record<number, Sound>>({});
 export const chopAtom = atom<Chop | null>(null);
+export const playRequestAtom = atom(0);
 export const exportBusyAtom = atom(false);
 export const patternSelectionAtom = atom<PatternSelection>({ group: 'a', index: 1, scene: 1 });
 export const padSelectionAtom = atom<PadSelection>({ group: 'a', pads: [0] });

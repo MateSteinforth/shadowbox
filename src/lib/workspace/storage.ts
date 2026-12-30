@@ -9,8 +9,11 @@ import { requestPersistence } from '~/lib/persistence';
 import { store } from '~/lib/store';
 import { Sound } from '~/types/types';
 import { completeProject, isEmptyProject } from './blank';
+import { createStarterContent } from './starter';
 
-type WorkspaceInfo = { createdAt: number };
+export type StarterState = 'untouched' | 'used' | 'none';
+
+type WorkspaceInfo = { createdAt: number; starter?: StarterState };
 
 type StoredProject = { projectId: number; data: Uint8Array };
 
@@ -50,15 +53,35 @@ function writeSound(db: IDBObjectStore, { pcm, ...sound }: PakSound) {
 }
 
 export async function ensureWorkspace() {
-  if (!(await getWorkspaceInfo())) {
-    await run('readwrite', (db) => db.put({ createdAt: Date.now() }, INFO_KEY));
+  const info = await getWorkspaceInfo();
+  if (info?.starter) {
+    return;
   }
+  const keyCount = await run<number>('readonly', (db) => db.count());
+  const isEmpty = keyCount === (info ? 1 : 0);
+  const content = isEmpty ? createStarterContent() : null;
+  await run<IDBValidKey>('readwrite', (db) => {
+    if (content) {
+      db.put(content.project, getProjectKey(content.project.projectId));
+      for (const sound of content.sounds) {
+        writeSound(db, sound);
+      }
+    }
+    return db.put(
+      { createdAt: info?.createdAt ?? Date.now(), starter: content ? 'untouched' : 'none' },
+      INFO_KEY,
+    );
+  });
 }
 
-function keepStarterWorkspace() {
+async function keepStarterWorkspace() {
   if (store.get(starterWorkspaceAtom)) {
     store.set(workspaceOpenAtom, true);
     requestPersistence();
+  }
+  const info = await getWorkspaceInfo();
+  if (info?.starter === 'untouched') {
+    await run('readwrite', (db) => db.put({ ...info, starter: 'used' }, INFO_KEY));
   }
 }
 
@@ -74,7 +97,7 @@ export async function createWorkspace(projects: PakProject[], sounds: PakSound[]
     for (const sound of sounds) {
       writeSound(db, sound);
     }
-    return db.put({ createdAt: Date.now() }, INFO_KEY);
+    return db.put({ createdAt: Date.now(), starter: 'none' }, INFO_KEY);
   });
 }
 
@@ -95,7 +118,7 @@ export async function writeWorkspaceProject(
   data: Uint8Array,
   expected: Uint8Array | null = null,
 ) {
-  keepStarterWorkspace();
+  await keepStarterWorkspace();
   if (expected && !isSameArchive(expected, await readWorkspaceProject(projectId))) {
     throw new Error(
       'This project was changed in another tab. Your last change here was not saved. Reload the page to continue.',
@@ -105,6 +128,7 @@ export async function writeWorkspaceProject(
 }
 
 export async function clearWorkspaceProject(projectId: number) {
+  await keepStarterWorkspace();
   await run('readwrite', (db) => db.delete(getProjectKey(projectId)));
 }
 
@@ -171,7 +195,7 @@ export async function writeWorkspaceSounds(sounds: PakSound[]) {
   if (!first) {
     return;
   }
-  keepStarterWorkspace();
+  await keepStarterWorkspace();
   await run<IDBValidKey>('readwrite', (db) => {
     for (const sound of others) {
       writeSound(db, sound);
@@ -181,6 +205,7 @@ export async function writeWorkspaceSounds(sounds: PakSound[]) {
 }
 
 export async function deleteWorkspaceSounds(slots: number[]) {
+  await keepStarterWorkspace();
   await run('readwrite', (db) => {
     for (const slot of slots) {
       db.delete(getPcmKey(slot));
@@ -209,6 +234,7 @@ export async function loadWorkspaceOverview() {
   }
   const [projects, sounds] = await Promise.all([listWorkspaceProjects(), listStoredSounds()]);
   return {
+    starter: info.starter ?? 'none',
     projects: projects.map(({ projectId, data }) => {
       const { doc } = loadEditorBase(data);
       return {

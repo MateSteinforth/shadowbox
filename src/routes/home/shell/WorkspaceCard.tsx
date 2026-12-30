@@ -1,9 +1,10 @@
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useRef, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { storagePersistedAtom } from '~/atoms/appStatus';
-import { deviceBusyAtom, transportAtom } from '~/atoms/editor';
+import { deviceBusyAtom, playRequestAtom, transportAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
+import Icon from '~/components/Icon';
 import useConnectHint from '~/hooks/useConnectHint';
 import useDevice from '~/hooks/useDevice';
 import useDeviceTask from '~/hooks/useDeviceTask';
@@ -24,7 +25,10 @@ const PAK_VERSION = '2.5.1';
 
 function WorkspaceCard() {
   const { connectedDevice } = useDevice();
-  const { overview, hasContent, isStarter, close } = useWorkspace();
+  const { overview, hasContent, isStarter, close, startEmpty } = useWorkspace();
+  const requestPlay = useSetAtom(playRequestAtom);
+  const starter = overview?.starter ?? 'none';
+  const isNew = starter === 'untouched';
   const connectHint = useConnectHint();
   const projectId = Number(useAtomValue(projectIdAtom));
   const isBusy = !!useAtomValue(deviceBusyAtom);
@@ -88,7 +92,7 @@ function WorkspaceCard() {
           </button>
         )}
       </div>
-      {hasContent && (
+      {hasContent && !isNew && (
         <dl className="grid grid-cols-3 gap-3">
           {stats.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col-reverse">
@@ -99,14 +103,32 @@ function WorkspaceCard() {
         </dl>
       )}
       <p className="text-sm opacity-70">
-        {!hasContent
-          ? 'You can start right away, without a device. Drop your own sounds on the pads, chop a loop or open a backup file. Everything is saved in this browser.'
-          : isPersisted
-            ? 'Changes are saved in this browser by themselves and never touch your EP-133. They stay until you clear the website data. Download a file now and then as a backup.'
-            : 'Changes are saved in this browser by themselves and never touch your EP-133. The browser can delete its data when space runs low, so download a file now and then.'}
+        {isNew
+          ? 'A starter kit and a beat are ready in project 1, no device needed. Play it, change it, or put your own sounds on the pads. Everything is saved in this browser.'
+          : !hasContent
+            ? 'You can start right away, without a device. Drop your own sounds on the pads, chop a loop or open a backup file. Everything is saved in this browser.'
+            : isPersisted
+              ? 'Changes are saved in this browser by themselves and never touch your EP-133. They stay until you clear the website data. Download a file now and then as a backup.'
+              : 'Changes are saved in this browser by themselves and never touch your EP-133. The browser can delete its data when space runs low, so download a file now and then.'}
       </p>
       <div className="flex flex-wrap gap-2">
-        {hasContent ? (
+        {isNew ? (
+          <>
+            {projectId === 1 && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => requestPlay((count) => count + 1)}
+              >
+                <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
+                {isPlaying ? 'Stop the beat' : 'Play the beat'}
+              </button>
+            )}
+            <Link href={PATHS.CHOP} className="btn btn-sm">
+              Chop a loop
+            </Link>
+          </>
+        ) : hasContent ? (
           <>
             <button
               type="button"
@@ -139,6 +161,17 @@ function WorkspaceCard() {
         >
           Open file
         </button>
+        {starter !== 'none' && hasContent && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={isBusy || isPlaying}
+            title="Remove the starter kit and beat and begin with nine empty projects"
+            onClick={startEmpty}
+          >
+            Start empty
+          </button>
+        )}
         <input
           ref={inputRef}
           type="file"

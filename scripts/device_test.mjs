@@ -10,7 +10,8 @@ if (!(project >= 1 && project <= 9)) {
   process.exit(1);
 }
 
-const LIMIT_MS = 170_000;
+const LIMIT_MS = 120_000 + rounds * 30_000;
+const RESUME_MS = 9_000;
 const SAVE = '/src/lib/editor/save.ts';
 const FS = '/src/lib/midi/fs.ts';
 const app = await openApp();
@@ -38,6 +39,13 @@ const call = (file, name, ...args) =>
   run(`import('${file}').then((m) => m.${name}(${args.join(', ')})).then((r) => r ?? null)`);
 const toBytes = (data) =>
   `Uint8Array.from(atob('${data.toString('base64')}'), (c) => c.charCodeAt(0))`;
+const stopPlaying = async () => {
+  const end = Date.now() + RESUME_MS;
+  while (Date.now() < end) {
+    await run(`${button('Stop')}?.click()`);
+    await wait(250);
+  }
+};
 const checkDevice = async () => {
   const { faults, foreign } = await app.stats();
   if (faults > 0) {
@@ -159,8 +167,7 @@ async function testEditing() {
     await checkDevice();
     console.log(`     round ${round + 1}: ${((Date.now() - startedAt) / 1_000).toFixed(1)} s`);
   }
-  await run(`${button('Stop')}?.click()`);
-  await wait(2_000);
+  await stopPlaying();
   const stored = await readPads(volumes.map((_, pad) => `pads/a/p0${pad + 1}`));
   check(
     'all edits arrived',
@@ -214,7 +221,7 @@ try {
 try {
   if (original) {
     await checkDevice();
-    await run(`${button('Stop')}?.click()`);
+    await stopPlaying();
     await call(
       SAVE,
       'writeProject',
