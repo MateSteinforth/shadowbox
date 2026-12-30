@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { hasDevicePlayedAtom, playNoticeAtom } from '~/atoms/devicePlay';
 import { litPadsAtom } from '~/atoms/editor';
 import useDevice from '~/hooks/useDevice';
 import useDeviceOverview from '~/hooks/useDeviceOverview';
@@ -14,6 +15,8 @@ function DeviceCard() {
   const { device } = useDevice();
   const { data, isLoading } = useDeviceOverview();
   const { nodes, usedBytes } = useSoundLibrary({ shouldLoadNames: false });
+  const hasPlayed = useAtomValue(hasDevicePlayedAtom);
+  const setPlayNotice = useSetAtom(playNoticeAtom);
   const litPads = useAtomValue(litPadsAtom);
 
   if (!device) {
@@ -71,9 +74,18 @@ function DeviceCard() {
             </div>
           ))}
         </div>
-        <p className="flex-1 basis-32 text-sm opacity-70">
-          Hit a pad on the device and it lights up here.
-        </p>
+        {hasPlayed ? (
+          <p className="flex-1 basis-32 text-sm opacity-70">
+            Hit a pad on the device and it lights up here.
+          </p>
+        ) : (
+          <p className="flex-1 basis-32 text-sm">
+            First time? Set the MIDI clock to IN so Play works.{' '}
+            <button type="button" className="link" onClick={() => setPlayNotice('help')}>
+              Show me how
+            </button>
+          </p>
+        )}
       </div>
     </section>
   );

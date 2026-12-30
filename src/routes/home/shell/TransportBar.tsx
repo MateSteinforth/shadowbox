@@ -1,7 +1,8 @@
 import clsx from 'clsx';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
+import { hasDevicePlayedAtom, playNoticeAtom } from '~/atoms/devicePlay';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import {
   exportBusyAtom,
@@ -18,13 +19,14 @@ import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
 import { holdDevice } from '~/lib/editor/deviceLock';
 import { getTicksPerBar } from '~/lib/editor/doc';
-import { locatePlayback } from '~/lib/editor/playback';
+import { getCachedNotes, locatePlayback } from '~/lib/editor/playback';
 import { clampBpm, getBpm, MIN_BPM, setBpm } from '~/lib/editor/projectSettings';
-import { createTransport, Transport, watchNotes } from '~/lib/midi/live';
+import { createTransport, Transport, wasNoteJustSent, watchNotes } from '~/lib/midi/live';
 import { waitForTransferRest } from '~/lib/midi/transferRest';
 import { PATHS } from '~/lib/paths';
 import { showToast } from '~/lib/toast';
 import { createPreviewTransport, getPreviewSource } from '~/lib/workspace/transport';
+import PlayNotice from './PlayNotice';
 import TempoField from './TempoField';
 
 const DEFAULT_BPM = 120;
@@ -32,10 +34,9 @@ const TAP_RESET_MS = 60_000 / MIN_BPM + 500;
 const MAX_TAPS = 8;
 const SILENCE_MS = 4_000;
 const RESUME_MS = 3_000;
+const NOTES_WHEN_PLAYING = 2;
 const PREVIEW_HINT =
   'Plays a preview in the browser: samples, trims, pitch and levels without effects. It plays the song on the Song page and the open scene everywhere else.';
-const CLOCK_HINT =
-  'Play and tempo only work when the device follows the MIDI clock: press SHIFT + ERASE, type 101, press ENTER. Type 100 to switch it off again.';
 
 function TransportBar() {
   const { device } = useDevice();
@@ -55,6 +56,9 @@ function TransportBar() {
   const isSwitching = useAtomValue(switchingProjectAtom);
   const playRequest = useAtomValue(playRequestAtom);
   const lastPlayRequestRef = useRef(playRequest);
+  const setPlayNotice = useSetAtom(playNoticeAtom);
+  const setHasDevicePlayed = useSetAtom(hasDevicePlayedAtom);
+  const [tryCount, setTryCount] = useState(0);
   const [isStarting, setIsStarting] = useState(false);
   const startCountRef = useRef(0);
   const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,6 +70,10 @@ function TransportBar() {
   const disabled =
     !(isWorkspace ? doc : device) || isSaving || isExportBusy || !!sendStatus || isSwitching;
   const bpm = customBpm ?? projectBpm ?? DEFAULT_BPM;
+
+  const hasNotesRef = useRef(true);
+  hasNotesRef.current =
+    !doc || Object.values(doc.patterns).some((pattern) => getCachedNotes(pattern).length > 0);
 
   const bpmRef = useRef(bpm);
   bpmRef.current = bpm;
@@ -127,14 +135,30 @@ function TransportBar() {
     if (!isPlaying || isWorkspace) {
       return;
     }
-    const timer = setTimeout(() => showToast(`Nothing playing? ${CLOCK_HINT}`, 'info'), SILENCE_MS);
-    const unwatch = watchNotes(() => clearTimeout(timer));
+    let noteCount = 0;
+    const timer = setTimeout(
+      () => setPlayNotice(hasNotesRef.current ? 'silent' : 'empty'),
+      SILENCE_MS,
+    );
+    const unwatch = watchNotes(() => {
+      if (wasNoteJustSent()) {
+        return;
+      }
+      noteCount += 1;
+      if (noteCount === NOTES_WHEN_PLAYING) {
+        clearTimeout(timer);
+        setPlayNotice(null);
+        setHasDevicePlayed(true);
+      }
+    });
 
     return () => {
       clearTimeout(timer);
       unwatch();
     };
-  }, [isPlaying]);
+  }, [isPlaying, tryCount]);
+
+  useEffect(() => setPlayNotice(null), [session?.projectId, device]);
 
   const changeBpm = (next: number) => {
     if (!canEdit || projectBpm === null) {
@@ -204,6 +228,16 @@ function TransportBar() {
     start();
   };
 
+  const retry = () => {
+    setPlayNotice(null);
+    setTryCount((count) => count + 1);
+    if (isPlaying) {
+      transportRef.current?.start();
+    } else {
+      start();
+    }
+  };
+
   const toggleRef = useRef(toggle);
   toggleRef.current = toggle;
 
@@ -248,7 +282,7 @@ function TransportBar() {
 
   return (
     <section
-      className="flex items-center justify-center gap-2 max-md:order-last max-md:w-full max-md:border-t max-md:border-line max-md:pt-1"
+      className="relative flex items-center justify-center gap-2 max-md:order-last max-md:w-full max-md:border-t max-md:border-line max-md:pt-1"
       aria-label="Transport"
     >
       <button
@@ -307,11 +341,18 @@ function TransportBar() {
         type="button"
         className="btn btn-ghost btn-sm btn-square"
         aria-label="Help for play and tempo"
-        title={isWorkspace ? PREVIEW_HINT : CLOCK_HINT}
-        onClick={() => showToast(isWorkspace ? PREVIEW_HINT : CLOCK_HINT, 'info')}
+        title={isWorkspace ? PREVIEW_HINT : 'How to play the device from here'}
+        onClick={() => {
+          if (isWorkspace) {
+            showToast(PREVIEW_HINT, 'info');
+          } else {
+            setPlayNotice((notice) => (notice === 'help' ? null : 'help'));
+          }
+        }}
       >
         ?
       </button>
+      {device && !isWorkspace && <PlayNotice canRetry={!disabled && !isStarting} onRetry={retry} />}
     </section>
   );
 }

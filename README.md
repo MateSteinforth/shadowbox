@@ -47,7 +47,7 @@ The project format is reverse engineered, so make a full backup with the EP Samp
 ### Working with the device
 
 - **Use one app at a time.** Close other Shadowbox tabs, the EP Sample Tool and similar apps. The EP-133 gets confused when two apps talk to it at once.
-- **Play needs MIDI clock set to IN.** On the device, press SHIFT + ERASE, type 101, press ENTER.
+- **Play needs MIDI clock set to IN.** You do this once on the device: press SHIFT + ERASE, type 101, press ENTER. If the device stays silent, Shadowbox shows these steps next to the Play button.
 - **Play may wait a few seconds** after a project was opened or sent. The EP-133 can hang and restart if it plays too soon after a file transfer.
 - **Don't press Play on the device itself** while Shadowbox is loading or sending, for the same reason.
 - **If the device shows `ERR LFS` or stops answering,** turn it off and on again. Shadowbox sends nothing more until it reconnects. Then check your projects, and use the Backups page if something is missing.
