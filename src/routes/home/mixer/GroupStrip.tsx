@@ -81,7 +81,7 @@ function GroupStrip({
     <Strip
       title={name}
       label={`Group ${name}`}
-      headerClassName={clsx(GROUP_BACKGROUNDS[group], 'text-white')}
+      headerClassName={clsx(GROUP_BACKGROUNDS[group], 'text-[#231f20]')}
     >
       {isExpanded && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-x-1 gap-y-3 border-b border-base-300 pb-4">

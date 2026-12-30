@@ -74,7 +74,7 @@ function TopBar() {
   };
 
   return (
-    <header className="flex items-center max-md:flex-wrap gap-1 border-b border-base-300 bg-base-100 px-2 py-1 sm:gap-2 sm:px-4">
+    <header className="flex items-center max-md:flex-wrap gap-1 border-b border-line bg-base-100 px-2 py-1 sm:gap-2 sm:px-4">
       <Link
         href={PATHS.INTRO}
         className="btn btn-ghost h-10 px-1 sm:mr-2 sm:px-2"

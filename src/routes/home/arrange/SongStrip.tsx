@@ -107,7 +107,7 @@ function SongStrip({
   };
 
   return (
-    <section className="card border border-base-300 bg-base-100 p-3 md:p-4">
+    <section className="card border border-line bg-base-100 p-3 md:p-4">
       <div className="mb-2 flex min-h-8 flex-wrap items-center gap-2">
         <h2 className="font-semibold">Song</h2>
         <p className="mr-auto text-sm opacity-70">{summary}</p>
@@ -177,7 +177,7 @@ function SongStrip({
                   'relative flex h-12 touch-none select-none flex-col justify-center rounded-field border px-3 text-left',
                   current === index && !drag?.isActive
                     ? 'border-primary bg-primary text-primary-content'
-                    : 'border-base-300 bg-base-200',
+                    : 'border-line bg-base-200',
                   isDragged && 'border-primary opacity-70',
                   playingIndex === index && 'overflow-hidden outline-2 outline-accent',
                 )}

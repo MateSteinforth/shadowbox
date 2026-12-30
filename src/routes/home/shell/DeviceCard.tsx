@@ -35,10 +35,7 @@ function DeviceCard() {
   ];
 
   return (
-    <section
-      className="card w-full gap-4 border border-base-300 bg-base-100 p-4"
-      aria-label="Device"
-    >
+    <section className="card w-full gap-4 border border-line bg-base-100 p-4" aria-label="Device">
       <div className="flex items-center gap-3">
         <span className="relative flex size-2.5">
           <span className="absolute size-full rounded-full bg-success opacity-60 motion-safe:animate-ping" />
@@ -67,10 +64,7 @@ function DeviceCard() {
                   <span
                     key={pad}
                     data-lit={isLit}
-                    className={clsx(
-                      'size-2.5 rounded-xs',
-                      isLit ? GROUP_BACKGROUNDS[id] : 'bg-base-300',
-                    )}
+                    className={clsx('size-2.5', isLit ? GROUP_BACKGROUNDS[id] : 'bg-base-300')}
                   />
                 );
               })}

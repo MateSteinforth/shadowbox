@@ -148,7 +148,7 @@ function UploadDialog({
           </label>
         </div>
         <ul
-          className="max-h-[45dvh] divide-y divide-base-300 overflow-y-auto rounded-field border border-base-300"
+          className="max-h-[45dvh] divide-y divide-base-300 overflow-y-auto rounded-field border border-line"
           aria-label="Files to upload"
         >
           {samples.map((sample, index) => {

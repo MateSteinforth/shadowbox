@@ -59,14 +59,14 @@ function VerticalFader({
             style={{ bottom: `${mark}%` }}
           />
         ))}
-        <span className="absolute inset-y-0 left-1/2 w-2 -translate-x-1/2 overflow-hidden rounded-full bg-base-300">
+        <span className="absolute inset-y-0 left-1/2 w-2 -translate-x-1/2 overflow-hidden bg-base-300">
           <span
             className={clsx('absolute inset-x-0 bottom-0', fillClassName)}
             style={{ height: `${shown}%` }}
           />
         </span>
         <span
-          className="absolute left-1/2 flex h-5 w-10 -translate-x-1/2 translate-y-1/2 items-center rounded-sm border border-base-content/40 bg-base-100 px-1"
+          className="absolute left-1/2 flex h-5 w-10 -translate-x-1/2 translate-y-1/2 items-center border border-base-content/40 bg-base-100 px-1"
           style={{ bottom: `${shown}%` }}
         >
           <span className="h-0.5 w-full bg-base-content" />

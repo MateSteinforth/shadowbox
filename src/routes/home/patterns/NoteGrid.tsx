@@ -303,7 +303,7 @@ function NoteGrid({
   return (
     <div
       ref={scrollRef}
-      className="max-h-[calc(100dvh-19rem)] min-h-72 overflow-auto rounded-box border border-base-300 bg-base-100"
+      className="max-h-[calc(100dvh-19rem)] min-h-72 overflow-auto rounded-box border border-line bg-base-100"
     >
       <div className="flex w-max">
         <div
@@ -424,7 +424,7 @@ function NoteGrid({
                   aria-label={`Note at ${note.tick}`}
                   aria-pressed={isSelected}
                   className={clsx(
-                    'absolute touch-none rounded-[3px] border',
+                    'absolute touch-none border',
                     color,
                     isSelected
                       ? 'z-1 border-base-content ring-2 ring-base-content'
@@ -457,7 +457,7 @@ function NoteGrid({
                     key={note.id}
                     data-copy={note.id}
                     className={clsx(
-                      'pointer-events-none absolute z-2 rounded-[3px] border border-base-content',
+                      'pointer-events-none absolute z-2 border border-base-content',
                       color,
                     )}
                     style={getNoteStyle(note, drag.ticks, drag.rows, 0)}

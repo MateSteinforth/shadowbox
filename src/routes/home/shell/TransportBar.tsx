@@ -210,7 +210,7 @@ function TransportBar() {
 
   return (
     <section
-      className="flex items-center justify-center gap-2 max-md:order-last max-md:w-full max-md:border-t max-md:border-base-300 max-md:pt-1"
+      className="flex items-center justify-center gap-2 max-md:order-last max-md:w-full max-md:border-t max-md:border-line max-md:pt-1"
       aria-label="Transport"
     >
       <button

@@ -108,7 +108,7 @@ function FullBackupSection() {
   };
 
   return (
-    <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
+    <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3 md:p-4">
       <h2 className="font-semibold">Whole device</h2>
       <p className="text-sm">
         Saves all projects and all samples in one .pak file. This can take several minutes when the

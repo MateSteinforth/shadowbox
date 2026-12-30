@@ -285,7 +285,7 @@ function PlayView() {
       )}
       <DeviceProjectNotice />
       {!isWorkspace && (
-        <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
+        <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3 md:p-4">
           <h2 className="font-semibold">Live effect</h2>
           <div className="grid gap-x-6 gap-y-3 md:grid-cols-2 md:items-center">
             <EffectPad disabled={disabled} />
@@ -323,7 +323,7 @@ function PlayView() {
           </div>
         </section>
       )}
-      <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
+      <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3 md:p-4">
         <PianoKeys
           held={held}
           disabled={disabled}

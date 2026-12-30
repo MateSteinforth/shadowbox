@@ -365,7 +365,7 @@ function TrimEditor({
     <div className="flex flex-col gap-2">
       <div
         ref={scrollRef}
-        className="overflow-x-auto overflow-y-hidden rounded-field border border-base-300 bg-base-200"
+        className="overflow-x-auto overflow-y-hidden rounded-field border border-line bg-base-200"
         onScroll={(event) => setScrollLeft(event.currentTarget.scrollLeft)}
       >
         {/* biome-ignore lint/a11y/noStaticElementInteractions: the cuts inside have their own keyboard controls */}
@@ -459,7 +459,7 @@ function TrimEditor({
             >
               <Icon name="minus" className="size-4" />
             </button>
-            <span className="join-item flex items-center border-y border-base-300 bg-base-100 px-2">
+            <span className="join-item flex items-center border-y border-line bg-base-100 px-2">
               Zoom
             </span>
             <button

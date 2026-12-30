@@ -139,7 +139,7 @@ function BackupsView() {
       <h1 className="text-xl font-semibold">Backups</h1>
       <div className="grid gap-4 lg:grid-cols-2">
         {isWorkspace ? <WorkspaceCard /> : <FullBackupSection />}
-        <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
+        <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3 md:p-4">
           <h2 className="font-semibold">One project</h2>
           <p className="text-sm">Choose a project to back it up now, without its samples.</p>
           <div className="grid grid-cols-3 gap-2">
@@ -190,7 +190,7 @@ function BackupsView() {
       {backups.length === 0 ? (
         <p className="py-4 text-center opacity-70">No backups yet.</p>
       ) : (
-        <ul className="card divide-y divide-base-300 border border-base-300 bg-base-100">
+        <ul className="card divide-y divide-base-300 border border-line bg-base-100">
           {backups.map((backup) => (
             <li key={backup.id} className="flex flex-wrap items-center gap-2 p-3">
               <div className="mr-auto">

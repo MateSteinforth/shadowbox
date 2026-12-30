@@ -293,7 +293,7 @@ function ChopView() {
         ref={dropRef as any}
         className={clsx(
           'card gap-3 border bg-base-100 p-3 md:p-4',
-          isOver ? 'border-primary ring-1 ring-primary' : 'border-base-300',
+          isOver ? 'border-primary ring-1 ring-primary' : 'border-line',
         )}
         aria-label="Sample to chop"
       >
@@ -367,7 +367,7 @@ function ChopView() {
 
       {chop && waveform && (
         <section
-          className="card gap-4 border border-base-300 bg-base-100 p-3 text-sm md:p-4"
+          className="card gap-4 border border-line bg-base-100 p-3 text-sm md:p-4"
           aria-label="Chops"
         >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

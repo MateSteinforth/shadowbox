@@ -22,7 +22,7 @@ function Sections({ sections }: { sections: ComboSection[] }) {
       {sections.map(({ title, path, combos }) => (
         <section
           key={title}
-          className="card mb-4 break-inside-avoid border border-base-300 bg-base-100 p-3 md:px-4"
+          className="card mb-4 break-inside-avoid border border-line bg-base-100 p-3 md:px-4"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="font-semibold">{title}</h3>
@@ -78,7 +78,7 @@ function GuideView() {
           <Link
             key={path}
             href={path}
-            className="card border border-base-300 bg-base-100 px-3 py-2 text-sm hover:border-primary"
+            className="card border border-line bg-base-100 px-3 py-2 text-sm hover:border-primary"
           >
             <span className="flex items-center gap-2 font-semibold">
               <Icon name={icon} className="size-4 shrink-0 text-primary" />
@@ -136,7 +136,7 @@ function GuideView() {
           {FAQ.map(({ question, answer }) => (
             <article
               key={question}
-              className="card mb-4 break-inside-avoid border border-base-300 bg-base-100 p-3 md:px-4"
+              className="card mb-4 break-inside-avoid border border-line bg-base-100 p-3 md:px-4"
             >
               <h3 className="mb-1 font-semibold">{question}</h3>
               <div

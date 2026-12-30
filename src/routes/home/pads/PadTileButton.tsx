@@ -75,8 +75,8 @@ function PadTileButton({
         'relative flex h-24 min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-field border p-2 pl-3 text-left',
         isPressed || isOver
           ? clsx('border-primary ring-1 ring-primary', !isLit && 'bg-primary/10')
-          : clsx('border-base-300', !isLit && 'bg-base-200'),
-        isLit && `${GROUP_BACKGROUNDS[group]} text-white`,
+          : clsx('border-line', !isLit && 'bg-base-200'),
+        isLit && `${GROUP_BACKGROUNDS[group]} text-[#231f20]`,
         onHold && 'touch-none select-none',
       )}
       onClick={(event) => onPress?.(pad, event.shiftKey || event.metaKey || event.ctrlKey)}

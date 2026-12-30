@@ -10,7 +10,7 @@ function Page404() {
 
   return (
     <div className="flex flex-col items-center justify-center h-dvh p-4">
-      <div className="card p-6 border border-base-300 bg-base-100 text-center max-w-md">
+      <div className="card p-6 border border-line bg-base-100 text-center max-w-md">
         <h1 className="text-2xl mb-4">404: Not Found</h1>
         <p>The page you are looking for does not exist.</p>
       </div>

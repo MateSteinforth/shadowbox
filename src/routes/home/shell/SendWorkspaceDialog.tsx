@@ -101,7 +101,7 @@ function SendWorkspaceDialog({
             {replaced.length} {replaced.length === 1 ? 'sample' : 'samples'} on the device will be
             overwritten with a different sound. This cannot be undone without a full backup.
           </p>
-          <ul className="max-h-40 overflow-y-auto rounded-field border border-base-300">
+          <ul className="max-h-40 overflow-y-auto rounded-field border border-line">
             {replaced.slice(0, MAX_LISTED).map(({ slot, name }) => (
               <li key={slot} className="border-b border-base-300 px-3 py-1 last:border-b-0">
                 {slot}: {plan.deviceSamples.get(slot)?.name || 'sample'} becomes {name}

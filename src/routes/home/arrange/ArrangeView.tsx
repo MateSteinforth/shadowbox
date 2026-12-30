@@ -149,7 +149,7 @@ function ArrangeView() {
         onChange={(next) => updateScenes((data) => setSong(data, next))}
       />
 
-      <section className="card border border-base-300 bg-base-100 p-3 md:p-4">
+      <section className="card border border-line bg-base-100 p-3 md:p-4">
         <div className="mb-2 flex min-h-8 flex-wrap items-center gap-2">
           <h2 className="font-semibold">Scenes</h2>
           <span className="text-sm opacity-70">
@@ -270,7 +270,7 @@ function ArrangeView() {
                     aria-label={`Scene ${scene.number}, group ${name}, pattern ${index}`}
                     className={clsx(
                       'relative flex h-14 cursor-pointer flex-col justify-between overflow-hidden rounded-field border bg-base-200 px-2 py-1.5 pl-3 text-left',
-                      isActive ? 'border-primary ring-1 ring-primary' : 'border-base-300',
+                      isActive ? 'border-primary ring-1 ring-primary' : 'border-line',
                     )}
                     onClick={() => setCell({ scene: scene.number, group: id })}
                     onDblClick={() => openPattern({ group: id, index, scene: scene.number })}

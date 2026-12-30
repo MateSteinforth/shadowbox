@@ -59,7 +59,7 @@ function IntroPage() {
 
       <div className={clsx('grid gap-4', (device || isWorkspace) && 'lg:grid-cols-2')}>
         {isWorkspace ? <WorkspaceCard /> : <DeviceCard />}
-        <section className="card justify-center gap-3 border border-base-300 bg-base-100 p-4">
+        <section className="card justify-center gap-3 border border-line bg-base-100 p-4">
           <ProjectPicker onChoose={() => navigate(PATHS.PADS)} />
           {projectId && (
             <Link href={PATHS.PADS} className="btn btn-primary btn-sm self-center">
@@ -69,7 +69,7 @@ function IntroPage() {
         </section>
       </div>
       {device && (
-        <section className="card border border-base-300 bg-base-100 p-4">
+        <section className="card border border-line bg-base-100 p-4">
           <WorkspaceStart />
         </section>
       )}
@@ -79,7 +79,7 @@ function IntroPage() {
           <Link
             key={path}
             href={path}
-            className="card gap-1 border border-base-300 bg-base-100 p-3 hover:border-primary"
+            className="card gap-1 border border-line bg-base-100 p-3 hover:border-primary"
           >
             <span className="flex items-center gap-2 font-semibold">
               <Icon name={icon} className="size-5 shrink-0 text-primary" />

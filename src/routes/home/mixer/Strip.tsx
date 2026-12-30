@@ -14,7 +14,7 @@ function Strip({
 }) {
   return (
     <section
-      className="flex min-w-24 flex-1 snap-start flex-col overflow-hidden rounded-field border border-base-300 bg-base-100"
+      className="flex min-w-24 flex-1 snap-start flex-col overflow-hidden rounded-field border border-line bg-base-100"
       aria-label={label}
     >
       <h2 className={clsx('py-1.5 text-center text-sm font-semibold', headerClassName)}>{title}</h2>

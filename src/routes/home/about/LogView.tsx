@@ -81,7 +81,7 @@ function LogView() {
       <pre
         ref={listRef}
         data-testid="log"
-        className="h-[calc(100dvh-16rem)] min-h-60 overflow-auto rounded-box border border-base-300 bg-base-100 p-3 text-xs"
+        className="h-[calc(100dvh-16rem)] min-h-60 overflow-auto rounded-box border border-line bg-base-100 p-3 text-xs"
       >
         {lines.length > 0 ? lines.join('\n') : 'Nothing logged yet.'}
       </pre>

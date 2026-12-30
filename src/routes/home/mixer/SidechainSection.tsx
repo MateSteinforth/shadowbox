@@ -30,7 +30,7 @@ function SidechainSection({
 
   return (
     <section
-      className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-field border border-base-300 bg-base-100 p-3 md:px-4"
+      className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-field border border-line bg-base-100 p-3 md:px-4"
       aria-label="Sidechain"
     >
       <div className="max-w-60">

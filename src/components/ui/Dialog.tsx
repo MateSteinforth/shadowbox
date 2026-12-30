@@ -61,7 +61,7 @@ function Dialog({
     >
       <div
         className={clsx(
-          'max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-box border border-base-300 bg-base-100 p-4 sm:p-6',
+          'max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-box border border-line bg-base-100 p-4 sm:p-6',
           containerClassName,
         )}
       >

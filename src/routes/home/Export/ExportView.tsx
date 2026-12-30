@@ -45,7 +45,7 @@ const NOTES: Record<ExportFormatId, string> = {
 
 const GROUP_AUDIO_NOTE = `The audio tracks are real recordings of the device, so they sound like it. Each group is recorded separately, so effects that react to the full mix, like the compressor, can differ slightly. The muted MIDI tracks only approximate the sound.`;
 
-const CARD = 'card gap-3 border border-base-300 bg-base-100 p-3 md:p-4';
+const CARD = 'card gap-3 border border-line bg-base-100 p-3 md:p-4';
 
 function ExportView() {
   const { isDirty } = useEditor();

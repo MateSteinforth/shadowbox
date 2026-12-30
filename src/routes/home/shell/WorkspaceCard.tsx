@@ -66,7 +66,7 @@ function WorkspaceCard() {
 
   return (
     <section
-      className="card w-full gap-4 border border-base-300 bg-base-100 p-4"
+      className="card w-full gap-4 border border-line bg-base-100 p-4"
       aria-label="Workspace"
     >
       <div className="flex items-center gap-3">

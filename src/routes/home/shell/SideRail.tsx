@@ -6,7 +6,7 @@ import { VIEWS } from './views';
 function SideRail({ activePath }: { activePath: string }) {
   return (
     <nav
-      className="flex w-24 shrink-0 flex-col gap-1 overflow-y-auto border-r border-base-300 bg-base-100 p-2 max-md:hidden"
+      className="flex w-24 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-base-100 p-2 max-md:hidden"
       aria-label="Main"
     >
       {VIEWS.map(({ path, label, icon }) => (
@@ -16,7 +16,7 @@ function SideRail({ activePath }: { activePath: string }) {
           aria-current={path === activePath ? 'page' : undefined}
           className={clsx(
             'btn btn-ghost h-15 shrink-0 flex-col gap-1 px-0 text-xs font-medium',
-            path === activePath && 'btn-active text-primary',
+            path === activePath && 'btn-primary',
           )}
         >
           <Icon name={icon} />

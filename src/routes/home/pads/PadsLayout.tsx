@@ -48,7 +48,7 @@ function PadsLayout({
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start">
       <section
         className={clsx(
-          'card border border-base-300 bg-base-100 p-3',
+          'card border border-line bg-base-100 p-3',
           isSticky && 'lg:sticky lg:top-0',
         )}
         aria-label="Pads"

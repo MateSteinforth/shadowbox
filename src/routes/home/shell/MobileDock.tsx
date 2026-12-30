@@ -15,7 +15,7 @@ function MobileDock({ activePath }: { activePath: string }) {
 
   return (
     <>
-      <nav className="dock dock-sm static border-t border-base-300 md:hidden" aria-label="Main">
+      <nav className="dock dock-sm static border-t border-line md:hidden" aria-label="Main">
         {primary.map(({ path, label, icon }) => (
           <Link
             key={path}

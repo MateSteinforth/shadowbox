@@ -56,7 +56,7 @@ function ReplaceWarning({
           : 'The old samples are lost, and every project that uses these slots plays the new ones.'}{' '}
         It cannot be undone. Only a whole-device backup contains samples.
       </p>
-      <ul className="max-h-60 overflow-y-auto rounded-field border border-base-300">
+      <ul className="max-h-60 overflow-y-auto rounded-field border border-line">
         {slots.map((slot) => {
           const uses = usage?.uses.get(slot);
           return (

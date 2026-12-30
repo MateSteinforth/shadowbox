@@ -282,7 +282,7 @@ function PatternsView() {
           >
             <Icon name="minus" className="size-4" />
           </button>
-          <span className="join-item flex w-16 items-center justify-center border-y border-base-300 bg-base-100 text-sm">
+          <span className="join-item flex w-16 items-center justify-center border-y border-line bg-base-100 text-sm">
             {bars} {bars === 1 ? 'bar' : 'bars'}
           </span>
           <button
@@ -334,7 +334,7 @@ function PatternsView() {
           >
             <Icon name="minus" className="size-4" />
           </button>
-          <span className="join-item flex items-center border-y border-base-300 bg-base-100 px-2 text-sm">
+          <span className="join-item flex items-center border-y border-line bg-base-100 px-2 text-sm">
             Zoom
           </span>
           <button

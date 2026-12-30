@@ -247,7 +247,7 @@ function SampleLibrary({
         </p>
       )}
       {error && <p className="text-sm text-error">{error}</p>}
-      <ul className="card divide-y divide-base-300 border border-base-300 bg-base-100">
+      <ul className="card divide-y divide-base-300 border border-line bg-base-100">
         {visible.map((node) => {
           const id = getSoundIdFromNode(node);
           const sound = library[id];

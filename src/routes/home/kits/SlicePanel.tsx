@@ -38,7 +38,7 @@ function SlicePanel({
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-200 p-3 text-sm"
+      className="flex flex-col gap-3 rounded-box border border-line bg-base-200 p-3 text-sm"
       aria-label="Slice"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

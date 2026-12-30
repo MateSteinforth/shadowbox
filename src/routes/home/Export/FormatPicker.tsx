@@ -29,7 +29,7 @@ function FormatPicker({ disabled }: { disabled: boolean }) {
             'flex cursor-pointer flex-col rounded-box border px-3 py-2 text-left',
             value === format
               ? 'border-primary bg-primary/10 ring-1 ring-primary'
-              : 'border-base-300 bg-base-100 hover:border-primary',
+              : 'border-line bg-base-100 hover:border-primary',
           )}
           onClick={() => setValue('format', value, { shouldDirty: true })}
         >

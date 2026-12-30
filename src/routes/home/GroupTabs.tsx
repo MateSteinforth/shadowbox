@@ -15,7 +15,7 @@ function GroupTabs({ value, onChange }: { value: Group; onChange: (group: Group)
           className={clsx('btn btn-sm join-item w-11', id === value && 'btn-neutral')}
           onClick={() => onChange(id)}
         >
-          <span className={clsx('size-2 rounded-full', GROUP_BACKGROUNDS[id])} />
+          <span className={clsx('size-2', GROUP_BACKGROUNDS[id])} />
           {name}
         </button>
       ))}
