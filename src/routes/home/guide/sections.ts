@@ -10,6 +10,12 @@ export type AppSection = {
 
 export const APP_SECTIONS: AppSection[] = [
   {
+    path: PATHS.INTRO,
+    icon: 'home',
+    title: 'Start: Workspace',
+    text: 'Work without the device: nine projects with samples in this browser. Start empty, open a backup file or copy your EP-133, then send projects to it when you want.',
+  },
+  {
     path: PATHS.PADS,
     icon: 'pads',
     title: 'Pads: Edit',
@@ -19,7 +25,7 @@ export const APP_SECTIONS: AppSection[] = [
     path: PATHS.PLAY,
     icon: 'pads',
     title: 'Pads: Play',
-    text: 'Play the connected device from the screen or your keyboard, with chords and the live effect. Start, stop and tempo are in the bar at the top of every page.',
+    text: 'Play the connected device, or a preview of your workspace, from the screen or your keyboard, with chords and the live effect. Start, stop and tempo are in the bar at the top of every page.',
   },
   {
     path: PATHS.CHOP,

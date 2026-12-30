@@ -8,93 +8,123 @@ import {
   unzippedBackupAtom,
 } from '~/atoms/droppedProjectFile';
 import { projectIdAtom } from '~/atoms/project';
-import { DROPPED_FILE_ID } from '~/lib/constants';
+import { DROPPED_FILE_ID, SKU_EP133 } from '~/lib/constants';
+import { loadEditorBase } from '~/lib/editor/doc';
+import { readPak } from '~/lib/editor/pak';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
+import { listWorkspaceProjects, writeWorkspaceProject } from '~/lib/workspace/storage';
 import useDevice from './useDevice';
+import useLeaveProject from './useLeaveProject';
+import useWorkspace from './useWorkspace';
+
+const PROJECT_COUNT = 9;
+
+async function readBackupMeta(zip: JSZip) {
+  const metaFile = zip.file('meta.json') || zip.file('/meta.json');
+  if (!metaFile) {
+    return null;
+  }
+  try {
+    const meta = JSON.parse(await metaFile.async('text'));
+    return (meta.device_sku || meta.base_sku || null) as string | null;
+  } catch {
+    return null;
+  }
+}
 
 function useOpenFile() {
   const { device } = useDevice();
+  const workspace = useWorkspace();
+  const leaveProject = useLeaveProject();
   const setProjectId = useSetAtom(projectIdAtom);
   const setDroppedProjectFile = useSetAtom(droppedProjectFileAtom);
   const setDroppedBackupFile = useSetAtom(droppedBackupFileAtom);
   const setBackupSku = useSetAtom(backupSkuAtom);
   const setBackupProjectIds = useSetAtom(backupProjectIdsAtom);
 
-  return async (file: File) => {
-    const fileNameLower = file.name.toLowerCase();
-    if (
-      !(
-        fileNameLower.endsWith('.tar') ||
-        fileNameLower.endsWith('.ppak') ||
-        fileNameLower.endsWith('.pak')
-      )
-    ) {
-      showToast('Unsupported file. Use a .tar or .ppak. or .pak', 'error');
-      return;
-    }
-
-    if (!device && fileNameLower.endsWith('.tar')) {
-      showToast('Connect a device to load .tar files, or use a .pak/.ppak backup file', 'error');
-      return;
-    }
-
-    if (device && (fileNameLower.endsWith('.pak') || fileNameLower.endsWith('.ppak'))) {
-      showToast(
-        'Use Restore on the Backups page, or disconnect the device to look inside the file',
-        'error',
+  const viewBackup = (data: Uint8Array, zip: JSZip, sku: string | null) => {
+    if (device || workspace.isOpen) {
+      throw new Error(
+        'Backups of other devices can only be viewed. Close the workspace or disconnect the device first.',
       );
+    }
+    setDroppedBackupFile(data);
+    setDroppedProjectFile(null);
+    store.set(unzippedBackupAtom, zip);
+    setBackupSku(sku);
+    const projectIds = Object.values(zip.files).flatMap(({ name }) => {
+      const match = name.match(/\/projects\/P(\d{2})\.tar$/);
+      return match ? [Number(match[1])] : [];
+    });
+    setBackupProjectIds(projectIds.sort((a, b) => a - b));
+  };
+
+  const openBackup = async (file: File) => {
+    const data = new Uint8Array(await file.arrayBuffer());
+    const zip = await JSZip.loadAsync(data).catch(() => {
+      throw new Error('This is not a valid .pak file.');
+    });
+    const sku = await readBackupMeta(zip);
+    if (sku !== SKU_EP133) {
+      viewBackup(data, zip, sku);
+      showToast(`Opened "${file.name}" to view and export`, 'info');
       return;
     }
 
+    const pak = await readPak(file);
+    if (!(await leaveProject()) || !workspace.confirmReplace()) {
+      return;
+    }
+    const firstProject = pak.projects.find(
+      ({ data: project }) => Object.keys(loadEditorBase(project).doc.pads).length > 0,
+    );
+    await workspace.create(pak.projects, pak.sounds, String(firstProject?.projectId ?? 1));
+    showToast(`Opened "${file.name}" in your workspace`, 'info');
+  };
+
+  const addProject = async (file: File) => {
+    const data = new Uint8Array(await file.arrayBuffer());
+    if (loadEditorBase(data).archive.entries.length === 0) {
+      throw new Error('This is not a project file.');
+    }
+    if (device) {
+      setDroppedProjectFile({ name: file.name, data });
+      setProjectId(DROPPED_FILE_ID);
+      showToast(`Added "${file.name}" to projects`, 'info');
+      return;
+    }
+    if (!(await leaveProject())) {
+      return;
+    }
+    if (!workspace.isOpen && !workspace.overview) {
+      await workspace.create([], []);
+    }
+    const used = new Set((await listWorkspaceProjects()).map(({ projectId }) => projectId));
+    const free = Array.from({ length: PROJECT_COUNT }, (_, index) => index + 1).find(
+      (projectId) => !used.has(projectId),
+    );
+    if (!free) {
+      throw new Error('All nine projects are in use. Clear one on the Backups page first.');
+    }
+    await writeWorkspaceProject(free, data);
+    await workspace.open(String(free));
+    showToast(`"${file.name}" is now project ${free} of your workspace`, 'info');
+  };
+
+  return async (file: File) => {
+    const name = file.name.toLowerCase();
     try {
-      const buf = await file.arrayBuffer();
-
-      if (fileNameLower.endsWith('.tar')) {
-        setDroppedProjectFile({ name: file.name, data: new Uint8Array(buf) });
-        setDroppedBackupFile(null);
-        store.set(unzippedBackupAtom, null);
-        setBackupSku(null);
-        setBackupProjectIds([]);
-        setProjectId(DROPPED_FILE_ID);
-        showToast(`Added "${file.name}" to projects`, 'info');
-      } else if (fileNameLower.endsWith('.pak') || fileNameLower.endsWith('.ppak')) {
-        const backupData = new Uint8Array(buf);
-        setDroppedBackupFile(backupData);
-        setDroppedProjectFile(null);
-
-        const unzipped = await JSZip.loadAsync(backupData);
-        store.set(unzippedBackupAtom, unzipped);
-
-        // Read backup metadata
-        const metaFile = unzipped.file('meta.json') || unzipped.file('/meta.json');
-        if (metaFile) {
-          try {
-            const metaText = await metaFile.async('text');
-            const meta = JSON.parse(metaText);
-            const sku = meta.device_sku || meta.base_sku || null;
-            setBackupSku(sku);
-          } catch {
-            setBackupSku(null);
-          }
-        } else {
-          setBackupSku(null);
-        }
-
-        // Scan for available projects
-        const projectIds: number[] = [];
-        for (const zipFile of Object.values(unzipped.files)) {
-          const match = zipFile.name.match(/\/projects\/P(\d{2})\.tar$/);
-          if (match) {
-            projectIds.push(Number(match[1]));
-          }
-        }
-        setBackupProjectIds(projectIds.sort((a, b) => a - b));
-
-        showToast(`Loaded backup file "${file.name}"`, 'info');
+      if (name.endsWith('.tar')) {
+        await addProject(file);
+      } else if (name.endsWith('.pak') || name.endsWith('.ppak')) {
+        await openBackup(file);
+      } else {
+        showToast('Unsupported file. Use a .pak, .ppak or .tar file.', 'error');
       }
-    } catch {
-      showToast('Failed to read dropped file', 'error');
+    } catch (error) {
+      console.error(error);
+      showToast(error instanceof Error ? error.message : 'The file could not be read', 'error');
     }
   };
 }

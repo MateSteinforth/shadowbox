@@ -5,7 +5,7 @@ export const FAQ = [
   },
   {
     question: `Which devices can I use?`,
-    answer: `<p>Editing works with the EP-133. Projects of the EP-1320 and EP-40 can be viewed and exported.</p><p>You need a browser that can reach MIDI devices, such as Chrome or Edge on a computer, or Chrome on Android. It does not work on iPhones and iPads.</p>`,
+    answer: `<p>Editing works with the EP-133. Projects of the EP-1320 and EP-40 can be viewed and exported.</p><p>To connect a device you need a browser that can reach MIDI devices, such as Chrome or Edge on a computer, or Chrome on Android. iPhones and iPads cannot connect to it.</p>`,
   },
   {
     question: `Why does the exported project sound different from the device?`,
@@ -21,7 +21,7 @@ export const FAQ = [
   },
   {
     question: `Can I use it without connecting my device?`,
-    answer: `<p>Yes. Open or drop a <code>.pak</code> backup file made with the official EP Sample Tool or with Shadowbox to view and export its projects. <code>.tar</code> project files need a connected device, because they do not contain the samples.</p>`,
+    answer: `<p>Yes. Open a workspace on the Start page. It holds nine projects and their samples in this browser. Start with an empty one, open a <code>.pak</code> backup file, or copy everything from your connected EP-133. You can then edit, chop, build kits, preview and export without a device. A <code>.tar</code> project file is added as a project, but it contains no samples.</p><p>Changes in a workspace never reach your EP-133 by themselves. Connect it and press "Send to EP-133" to choose the projects. The app shows which samples it would overwrite before it writes anything.</p><p>The preview plays samples, trims, pitch, levels, envelopes and mute groups. It has no effects, compressor, sidechain or fader automation, and time stretching also changes the pitch. Recording the real sound of each group and live control need the device.</p><p>The browser can delete its data, for example when you clear website data. Press "Download .pak" to keep a copy.</p>`,
   },
   {
     question: `Why does a sample or change wait while the device is playing?`,

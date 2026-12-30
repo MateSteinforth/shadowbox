@@ -81,11 +81,7 @@ async function getProjectNodes() {
   return nodes;
 }
 
-export function createFullBackup(
-  deviceVersion: string,
-  onProgress: (status: string) => void,
-  signal: AbortSignal,
-) {
+export function readFullBackup(onProgress: (status: string) => void, signal: AbortSignal) {
   return withDevice(async () => {
     const monitor = createDeviceMonitor();
     const projects: PakProject[] = [];
@@ -130,11 +126,20 @@ export function createFullBackup(
     }
 
     throwIfAborted(signal);
-    const blob = await createPak(projects, sounds, deviceVersion, (percent) =>
-      onProgress(`Packing file: ${Math.floor(percent)}%`),
-    );
-    return { blob, projectCount: projects.length, soundCount: sounds.length };
+    return { projects, sounds };
   });
+}
+
+export async function createFullBackup(
+  deviceVersion: string,
+  onProgress: (status: string) => void,
+  signal: AbortSignal,
+) {
+  const { projects, sounds } = await readFullBackup(onProgress, signal);
+  const blob = await createPak(projects, sounds, deviceVersion, (percent) =>
+    onProgress(`Packing file: ${Math.floor(percent)}%`),
+  );
+  return { blob, projectCount: projects.length, soundCount: sounds.length };
 }
 
 function readProjectBytes(nodeId: number) {

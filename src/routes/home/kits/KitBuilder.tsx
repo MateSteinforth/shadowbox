@@ -2,6 +2,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { padGroupAtom, padSelectionAtom, savingStatusAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
 import useFollowDevice from '~/hooks/useFollowDevice';
@@ -45,6 +46,7 @@ function KitBuilder() {
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [playRequest, setPlayRequest] = useState(0);
   const savingStatus = useAtomValue(savingStatusAtom);
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const { send } = useSendSamples();
   const setPadSelection = useSetAtom(padSelectionAtom);
   const [, navigate] = useLocation();
@@ -248,7 +250,7 @@ function KitBuilder() {
             {plan.isValid ? (
               <>
                 Slots {plannedSlots.join(', ')} ·{' '}
-                {newBytes > 0 ? `${formatBytes(newBytes)} to send` : 'already on the device'}
+                {newBytes > 0 ? `${formatBytes(newBytes)} to send` : 'already stored'}
                 {plan.overwritten.length > 0 && (
                   <span className="text-error">
                     {' '}
@@ -266,8 +268,7 @@ function KitBuilder() {
         )}
         {nodes && (
           <p className="text-sm opacity-70">
-            {formatBytes(usedBytes)} used on the device. The EP-133 holds 64 or 128 MB, depending on
-            the model.
+            {formatBytes(usedBytes)} used. The EP-133 holds 64 or 128 MB, depending on the model.
           </p>
         )}
         {isTooBig && (
@@ -290,9 +291,14 @@ function KitBuilder() {
             onClick={() => (plan.overwritten.length > 0 ? setIsWarningOpen(true) : handleSend())}
           >
             <Icon name="export" className="size-4" />
-            Send {filled.length} {filled.length === 1 ? 'sample' : 'samples'}
+            {isWorkspace ? 'Store' : 'Send'} {filled.length}{' '}
+            {filled.length === 1 ? 'sample' : 'samples'}
           </button>
-          {!canWrite && <span className="text-sm opacity-70">Connect an EP-133 to send.</span>}
+          {!canWrite && (
+            <span className="text-sm opacity-70">
+              Connect an EP-133 or open a workspace on the Start page.
+            </span>
+          )}
           {canWrite && !nodes && !error && (
             <span className="text-sm opacity-70">Reading sample list...</span>
           )}

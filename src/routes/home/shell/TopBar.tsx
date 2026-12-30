@@ -4,11 +4,13 @@ import { useEffect } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { autoSendAtom, deviceBusyAtom, exportBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import Logo from '~/components/Logo';
 import Select from '~/components/ui/Select';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useEditor from '~/hooks/useEditor';
+import useLeaveProject from '~/hooks/useLeaveProject';
 import useProject from '~/hooks/useProject';
 import useProjectsList from '~/hooks/useProjectsList';
 import { discardChanges } from '~/lib/editor/send';
@@ -16,8 +18,6 @@ import { forgetSoundMetadata } from '~/lib/midi/fs';
 import { PATHS } from '~/lib/paths';
 import SendButton from './SendButton';
 import TransportBar from './TransportBar';
-
-const DISCARD_MESSAGE = 'Some changes are not on the device yet. Discard them?';
 
 function TopBar() {
   const [projectId, setProjectId] = useAtom(projectIdAtom);
@@ -60,14 +60,16 @@ function TopBar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [undo, redo]);
 
-  const confirmDiscard = () => !isDirty || window.confirm(DISCARD_MESSAGE);
+  const leaveProject = useLeaveProject();
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
 
-  const handleProjectChange = (event: JSX.TargetedEvent<HTMLSelectElement>) => {
-    const { value } = event.currentTarget;
-    if (confirmDiscard()) {
+  const handleProjectChange = async (event: JSX.TargetedEvent<HTMLSelectElement>) => {
+    const select = event.currentTarget;
+    const { value } = select;
+    if (await leaveProject()) {
       setProjectId(value);
     } else {
-      event.currentTarget.value = projectId;
+      select.value = projectId;
     }
   };
 
@@ -93,26 +95,36 @@ function TopBar() {
         <option value="">Project...</option>
         {projects.map((project) => (
           <option key={project.value} value={project.value}>
-            {project.label}
+            {project.isEmpty ? `${project.label} (empty)` : project.label}
           </option>
         ))}
       </Select>
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm btn-square"
-        aria-label="Reload project from device"
-        title="Reload project from device"
-        disabled={!appState.includes(APP_STATES.CAN_RELOAD_PROJECT) || isLocked}
-        onClick={() => {
-          if (confirmDiscard()) {
-            discardChanges();
-            forgetSoundMetadata();
-            refetch();
-          }
-        }}
-      >
-        <Icon name="reload" className="size-4" />
-      </button>
+      {isWorkspace ? (
+        <Link
+          href={PATHS.INTRO}
+          className="badge badge-primary badge-soft badge-sm"
+          title="You are working in this browser, not on the device"
+        >
+          Workspace
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm btn-square"
+          aria-label="Reload project from device"
+          title="Reload project from device"
+          disabled={!appState.includes(APP_STATES.CAN_RELOAD_PROJECT) || isLocked}
+          onClick={async () => {
+            if (await leaveProject()) {
+              discardChanges();
+              forgetSoundMetadata();
+              refetch();
+            }
+          }}
+        >
+          <Icon name="reload" className="size-4" />
+        </button>
+      )}
 
       <TransportBar />
 
@@ -137,18 +149,20 @@ function TopBar() {
         >
           <Icon name="redo" />
         </button>
-        <label
-          className="flex cursor-pointer items-center gap-1.5 text-sm max-md:hidden"
-          title="Send every change to the device by itself. It waits while the device is playing."
-        >
-          <input
-            type="checkbox"
-            className="toggle toggle-xs toggle-primary"
-            checked={isAutomatic}
-            onChange={(event) => setIsAutomatic(event.currentTarget.checked)}
-          />
-          Auto
-        </label>
+        {!isWorkspace && (
+          <label
+            className="flex cursor-pointer items-center gap-1.5 text-sm max-md:hidden"
+            title="Send every change to the device by itself. It waits while the device is playing."
+          >
+            <input
+              type="checkbox"
+              className="toggle toggle-xs toggle-primary"
+              checked={isAutomatic}
+              onChange={(event) => setIsAutomatic(event.currentTarget.checked)}
+            />
+            Auto
+          </label>
+        )}
         <SendButton />
       </div>
     </header>

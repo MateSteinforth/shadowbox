@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { useState } from 'preact/hooks';
 import { transportAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import useEditor from '~/hooks/useEditor';
 import { GROUPS } from '~/lib/constants';
 import EffectStrips from './EffectStrips';
@@ -22,6 +23,7 @@ function MixerView() {
       return next === current.settings ? current : { ...current, settings: next };
     });
   };
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const changeEffects = (change: (effects: Uint8Array) => Uint8Array) => {
     apply((current) => {
       const next = current.effects && change(current.effects);
@@ -53,7 +55,13 @@ function MixerView() {
           </label>
         )}
       </div>
-      {isPlaying && (
+      {isWorkspace && (
+        <p className="text-sm opacity-70">
+          In the preview you hear tempo and levels. Effects and the other controls only sound on the
+          EP-133.
+        </p>
+      )}
+      {isPlaying && !isWorkspace && (
         <p className="text-sm">
           While playing, only the tempo and the two effect knobs change the sound right away. The
           EP-133 cannot receive the other controls live. They need Send now, which interrupts

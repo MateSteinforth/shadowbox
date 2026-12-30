@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import ConfirmDialog from '~/components/ui/ConfirmDialog';
 import { SAMPLE_USAGE_KEY } from '~/hooks/useSoundLibrary';
-import { findSampleUsage, SampleUse } from '~/lib/editor/soundWriter';
+import { findUsage } from '~/lib/editor/sampleStore';
+import { SampleUse } from '~/lib/editor/soundWriter';
 import { getPadDisplayName } from '~/lib/utils';
 import { Sound } from '~/types/types';
 
@@ -31,7 +32,7 @@ function ReplaceWarning({
 }) {
   const { data: usage, error } = useQuery({
     queryKey: SAMPLE_USAGE_KEY,
-    queryFn: findSampleUsage,
+    queryFn: findUsage,
     staleTime: 0,
     gcTime: 0,
     networkMode: 'always',
@@ -51,7 +52,7 @@ function ReplaceWarning({
     >
       <p>
         {isDelete
-          ? 'This removes them from the device for all projects.'
+          ? 'This removes them for all projects.'
           : 'The old samples are lost, and every project that uses these slots plays the new ones.'}{' '}
         It cannot be undone. Only a whole-device backup contains samples.
       </p>

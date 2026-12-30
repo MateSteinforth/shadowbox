@@ -2,6 +2,7 @@ import { useAtomValue } from 'jotai';
 import { useMemo } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import { sendStatusAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import { projectIdAtom } from '../atoms/project';
 import useDevice from './useDevice';
 import useProject from './useProject';
@@ -27,7 +28,8 @@ export function useAppState() {
 
   const isSending = !!useAtomValue(sendStatusAtom);
   const isLoading = isLoadingProject || (isRefetching && !isSending);
-  const noDevice = !device;
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const noDevice = !device && !isWorkspace;
   const hasBackupFile = !!droppedBackupFile;
 
   return useMemo(() => {
@@ -66,12 +68,12 @@ export function useAppState() {
     }
 
     if (projectId && (!noDevice || hasBackupFile) && !isLoading) {
-      if (!hasBackupFile) {
+      if (!hasBackupFile && !isWorkspace) {
         finalState.push(APP_STATES.CAN_RELOAD_PROJECT);
       }
       finalState.push(APP_STATES.CAN_EXPORT_PROJECT);
     }
 
     return finalState;
-  }, [isLoading, noDevice, projectId, error, hasBackupFile]);
+  }, [isLoading, noDevice, projectId, error, hasBackupFile, isWorkspace]);
 }

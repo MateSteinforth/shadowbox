@@ -6,16 +6,27 @@ import useEditor from '~/hooks/useEditor';
 import useFollowDevice from '~/hooks/useFollowDevice';
 import usePadDrop from '~/hooks/usePadDrop';
 import usePadTiles, { UNKNOWN_TILES } from '~/hooks/usePadTiles';
+import usePreviewPad from '~/hooks/usePreviewPad';
 import { EditorDoc, getPad } from '~/lib/editor/doc';
 import { decodePad, getPadFileName, patchPad } from '~/lib/editor/pads';
-import { CONTROLS, getPadNote, sendControl, sendNoteOff, sendNoteOn } from '~/lib/midi/live';
+import {
+  CONTROLS,
+  getPadFromNote,
+  getPadNote,
+  sendControl,
+  sendNoteOff,
+  sendNoteOn,
+} from '~/lib/midi/live';
 import { getPadDisplayName } from '~/lib/utils';
+import { getAudioContext, Voice } from '~/lib/workspace/player';
 import DeviceProjectNotice from '../pads/DeviceProjectNotice';
 import PadsLayout from '../pads/PadsLayout';
 import SettingSlider from '../pads/SettingSlider';
 import EffectPad from './EffectPad';
 import { PAD_KEYS } from './keyMap';
 import PianoKeys from './PianoKeys';
+
+const PREVIEW_PAD_OFFSET = 1_000;
 
 function PlayView() {
   const deviceBusy = useAtomValue(deviceBusyAtom);
@@ -33,7 +44,34 @@ function PlayView() {
   controlsRef.current = { isSustained, vibrato };
 
   const { isAvailable, isOtherActive } = useActiveProject();
-  const disabled = !isAvailable || !!deviceBusy;
+  const { isWorkspace, play } = usePreviewPad();
+  const voicesRef = useRef<Map<number, Promise<Voice | null>>>(new Map());
+  const disabled = !(isWorkspace ? doc : isAvailable) || !!deviceBusy;
+  const getHeldNote = (pad: number) =>
+    getPadNote(group, pad) + (isWorkspace ? PREVIEW_PAD_OFFSET : 0);
+
+  const startNote = (note: number) => {
+    if (!isWorkspace) {
+      sendNoteOn(note, velocity);
+      return;
+    }
+    const position = getPadFromNote(note - PREVIEW_PAD_OFFSET);
+    voicesRef.current.set(
+      note,
+      position
+        ? play(position.group, position.pad, velocity)
+        : play(group, keysPad, velocity, note),
+    );
+  };
+
+  const stopNote = (note: number) => {
+    if (!isWorkspace) {
+      sendNoteOff(note);
+      return;
+    }
+    voicesRef.current.get(note)?.then((voice) => voice?.release(getAudioContext().currentTime));
+    voicesRef.current.delete(note);
+  };
   useFollowDevice();
 
   const updateHeld = (next: Map<string, number[]>) => {
@@ -48,7 +86,7 @@ function PlayView() {
     const sounding = new Set([...heldRef.current.values()].flat());
     for (const note of notes) {
       if (!sounding.has(note)) {
-        sendNoteOn(note, velocity);
+        startNote(note);
       }
     }
     updateHeld(new Map(heldRef.current).set(source, notes));
@@ -64,7 +102,7 @@ function PlayView() {
     const sounding = new Set([...next.values()].flat());
     for (const note of notes) {
       if (!sounding.has(note)) {
-        sendNoteOff(note);
+        stopNote(note);
       }
     }
     updateHeld(next);
@@ -72,13 +110,13 @@ function PlayView() {
 
   const releaseAll = () => {
     for (const note of new Set([...heldRef.current.values()].flat())) {
-      sendNoteOff(note);
+      stopNote(note);
     }
     updateHeld(new Map());
   };
 
   const pressPad = (pad: number) => {
-    const note = getPadNote(group, pad);
+    const note = getHeldNote(pad);
     setPadSelection({ group, pads: [pad] });
     press(`pad-${note}`, [note]);
   };
@@ -118,7 +156,7 @@ function PlayView() {
         return;
       }
       event.preventDefault();
-      const note = getPadNote(group, pad);
+      const note = getHeldNote(pad);
       pressedKeys.set(event.code, note);
       pressPad(pad);
     };
@@ -166,6 +204,14 @@ function PlayView() {
   };
 
   const renderKeysHint = (isChord: boolean) => {
+    if (isWorkspace) {
+      return (
+        <p className="text-sm opacity-70">
+          Plays pad {keysPadName}. Hit another pad to change it. A chord switches the pad to key
+          mode.
+        </p>
+      );
+    }
     if (isChord && canEdit && playMode === 'key' && savedPlayMode !== 'key') {
       return (
         <p className="text-sm">
@@ -202,10 +248,10 @@ function PlayView() {
         ...tile,
         isKeysPad: pad === keysPad,
       }))}
-      pressed={(pad) => held.has(getPadNote(group, pad))}
+      pressed={(pad) => held.has(getHeldNote(pad))}
       disabled={disabled}
       onHold={pressPad}
-      onRelease={(pad) => releasePad(getPadNote(group, pad))}
+      onRelease={(pad) => releasePad(getHeldNote(pad))}
       onDropFiles={onDropFiles}
       controls={
         <div className="flex flex-col gap-3">
@@ -224,47 +270,59 @@ function PlayView() {
         </div>
       }
     >
-      {!isAvailable && (
-        <div className="alert py-2 text-sm">Connect your device to play it from here.</div>
+      {disabled && !deviceBusy && (
+        <div className="alert py-2 text-sm">
+          {isWorkspace
+            ? 'Choose a project to play its pads.'
+            : 'Connect your EP-133 to play it from here, or open a workspace on the Start page.'}
+        </div>
+      )}
+      {isWorkspace && (
+        <p className="text-sm opacity-70">
+          This is a preview in the browser. Effects and time stretching sound different on the
+          EP-133.
+        </p>
       )}
       <DeviceProjectNotice />
-      <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
-        <h2 className="font-semibold">Live effect</h2>
-        <div className="grid gap-x-6 gap-y-3 md:grid-cols-2 md:items-center">
-          <EffectPad disabled={disabled} />
-          <div className="flex flex-col gap-3">
-            <SettingSlider
-              label="Vibrato"
-              value={vibrato}
-              min={0}
-              max={127}
-              isMixed={false}
-              disabled={disabled}
-              onChange={(value) => {
-                setVibrato(value);
-                sendControl(CONTROLS.VIBRATO, value);
-              }}
-            />
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="toggle toggle-sm toggle-primary"
-                checked={isSustained}
+      {!isWorkspace && (
+        <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
+          <h2 className="font-semibold">Live effect</h2>
+          <div className="grid gap-x-6 gap-y-3 md:grid-cols-2 md:items-center">
+            <EffectPad disabled={disabled} />
+            <div className="flex flex-col gap-3">
+              <SettingSlider
+                label="Vibrato"
+                value={vibrato}
+                min={0}
+                max={127}
+                isMixed={false}
                 disabled={disabled}
-                onChange={(event) => {
-                  const isOn = event.currentTarget.checked;
-                  setIsSustained(isOn);
-                  sendControl(CONTROLS.SUSTAIN, isOn ? 127 : 0);
+                onChange={(value) => {
+                  setVibrato(value);
+                  sendControl(CONTROLS.VIBRATO, value);
                 }}
               />
-              Sustain (pads in key or legato mode)
-            </label>
-            <p className="text-sm opacity-70">
-              X and Y turn the knobs of the current effect. Nothing here is saved to your project.
-            </p>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-sm toggle-primary"
+                  checked={isSustained}
+                  disabled={disabled}
+                  onChange={(event) => {
+                    const isOn = event.currentTarget.checked;
+                    setIsSustained(isOn);
+                    sendControl(CONTROLS.SUSTAIN, isOn ? 127 : 0);
+                  }}
+                />
+                Sustain (pads in key or legato mode)
+              </label>
+              <p className="text-sm opacity-70">
+                X and Y turn the knobs of the current effect. Nothing here is saved to your project.
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
         <PianoKeys
           held={held}

@@ -10,7 +10,7 @@ Edit your EP-133 projects in the browser and export them to your DAW.
 
 ## Editor
 
-Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup files, can be viewed and exported.
+Edit the projects on a connected EP-133, or work without the device in a workspace that is stored in the browser. Projects of the EP-1320 and EP-40 can be viewed and exported.
 
 - **Device log:** shows everything sent to the device and its answers, to copy or download when something goes wrong
 - **Transport:** start and stop the project and set or tap the tempo from every page. A line shows the playing position in patterns, scenes and the song
@@ -24,6 +24,7 @@ Editing needs a connected EP-133. Projects of the EP-1320 and EP-40, and backup 
 - **Patterns:** add and delete notes with a click, move, resize and duplicate them alone or as a selection, change velocity, pitch and length, with a piano roll per pad
 - **Mixer:** channel strips with 12 fader settings per group, master effect, compressor and sidechain
 - **Export:** see [below](#export)
+- **Workspace:** nine projects and their samples in the browser, without a device. Start empty, open a `.pak` file or copy everything from the EP-133, edit and preview, then send the projects you choose. The preview has no effects
 - **Backups:** the previous version is kept before changes are sent, which you can restore or download. Back up any single project, or save and restore the whole device, with samples, as a `.pak` file
 - **Guide:** button combos and system codes, with links to the official manual
 
@@ -82,7 +83,7 @@ Every screen has its own URL. To add one, add its path to `src/lib/paths.ts` and
   - Exports selected scenes as a strict XM 1.04 module
   - Embeds mono 16-bit instruments with trim, reverse, pitch, volume, pan, loops and envelopes
   - Supports up to 32 dynamically allocated tracker channels
-- Offline mode: Drop a `.pak` or `.ppak` backup file to browse and export projects without connecting your device
+- Without the device: Drop a `.pak` or `.ppak` backup file to open it as a workspace, or view and export backups of the EP-1320 and EP-40
 - Works offline (Progressive Web App)
 
 ## Real group audio

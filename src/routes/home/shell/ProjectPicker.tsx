@@ -1,27 +1,22 @@
 import clsx from 'clsx';
 import { useAtom, useAtomValue } from 'jotai';
-import { useRef } from 'preact/hooks';
 import { silentDeviceAtom } from '~/atoms/deviceFault';
 import { deviceBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
 import useDevice from '~/hooks/useDevice';
-import useEditor from '~/hooks/useEditor';
-import useOpenFile from '~/hooks/useOpenFile';
+import useLeaveProject from '~/hooks/useLeaveProject';
 import useProjectsList from '~/hooks/useProjectsList';
-
-const DISCARD_MESSAGE = 'Some changes are not on the device yet. Discard them?';
+import WorkspaceStart from './WorkspaceStart';
 
 function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
-  const openFile = useOpenFile();
   const [projectId, setProjectId] = useAtom(projectIdAtom);
-  const { isDirty } = useEditor();
+  const leaveProject = useLeaveProject();
   const silentDevice = useAtomValue(silentDeviceAtom);
   const isBusy = !!useAtomValue(deviceBusyAtom);
   const appState = useAppState();
   const projects = useProjectsList();
   const { error } = useDevice();
-  const inputRef = useRef<HTMLInputElement>(null);
 
   if (appState.includes(APP_STATES.LOADING)) {
     return (
@@ -46,15 +41,18 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
                 project.value === projectId && 'border-primary! text-primary',
               )}
               disabled={isBusy}
-              onClick={() => {
+              onClick={async () => {
                 const isSame = project.value === projectId;
-                if (isSame || !isDirty || window.confirm(DISCARD_MESSAGE)) {
+                if (isSame || (await leaveProject())) {
                   setProjectId(project.value);
                   onChoose?.();
                 }
               }}
             >
-              <span className="truncate">{project.label}</span>
+              <span className={clsx('truncate', project.isEmpty && 'opacity-60')}>
+                {project.label}
+                {project.isEmpty && <span className="block text-xs font-normal">empty</span>}
+              </span>
             </button>
           ))}
         </div>
@@ -72,24 +70,8 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
             ? `${silentDevice} is plugged in but does not answer. Turn it off, unplug the USB cable, plug it in and turn it on again.`
             : 'Plug it in with a USB data cable and allow MIDI access when the browser asks.'}
       </p>
-      <button type="button" className="btn mt-1" onClick={() => inputRef.current?.click()}>
-        Open backup file
-      </button>
-      <p className="text-balance text-sm opacity-70">
-        Without a device you can view and export projects from a .pak or .ppak file.
-      </p>
-      <input
-        ref={inputRef}
-        type="file"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = '';
-          if (file) {
-            openFile(file);
-          }
-        }}
-      />
+      <div className="divider my-0 w-full" />
+      <WorkspaceStart />
     </div>
   );
 }

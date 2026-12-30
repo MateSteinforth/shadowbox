@@ -1,0 +1,150 @@
+import { useAtomValue } from 'jotai';
+import { useRef, useState } from 'preact/hooks';
+import { deviceBusyAtom, transportAtom } from '~/atoms/editor';
+import { projectIdAtom } from '~/atoms/project';
+import useDevice from '~/hooks/useDevice';
+import useDeviceTask from '~/hooks/useDeviceTask';
+import useOpenFile from '~/hooks/useOpenFile';
+import useWorkspace from '~/hooks/useWorkspace';
+import { SKU_EP133 } from '~/lib/constants';
+import { createPak } from '~/lib/editor/pak';
+import { formatBytes } from '~/lib/editor/samples';
+import { showToast } from '~/lib/toast';
+import { saveFile } from '~/lib/utils';
+import { saveWorkspace } from '~/lib/workspace/save';
+import { readWorkspaceContent } from '~/lib/workspace/storage';
+import { prepareTransfer, TransferPlan } from '~/lib/workspace/transfer';
+import SendWorkspaceDialog from './SendWorkspaceDialog';
+
+const PAK_VERSION = '2.5.1';
+
+function WorkspaceCard() {
+  const { connectedDevice } = useDevice();
+  const { overview, hasContent, close } = useWorkspace();
+  const projectId = Number(useAtomValue(projectIdAtom));
+  const isBusy = !!useAtomValue(deviceBusyAtom);
+  const isPlaying = !!useAtomValue(transportAtom);
+  const [plan, setPlan] = useState<TransferPlan | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const openFile = useOpenFile();
+  const runTask = useDeviceTask();
+  const canSend = connectedDevice?.sku === SKU_EP133 && hasContent;
+
+  const handleDownload = () =>
+    runTask(
+      'Packing file...',
+      async (onProgress) => {
+        if (!(await saveWorkspace())) {
+          return;
+        }
+        const { projects, sounds } = await readWorkspaceContent();
+        const version = connectedDevice?.metadata.os_version || PAK_VERSION;
+        const blob = await createPak(projects, sounds, version, (percent) =>
+          onProgress(`Packing file: ${Math.floor(percent)}%`),
+        );
+        saveFile(blob, `shadowbox-workspace-${new Date().toISOString().slice(0, 10)}.pak`);
+        showToast(
+          `Saved ${projects.length} projects and ${sounds.length} samples as a file`,
+          'info',
+        );
+      },
+      { usesDevice: false },
+    );
+
+  const handleSend = () =>
+    runTask('Comparing with the device...', async () => {
+      if (await saveWorkspace()) {
+        setPlan(await prepareTransfer());
+      }
+    });
+
+  const stats = [
+    { label: 'Projects', value: overview?.projects.length ?? 0 },
+    { label: 'Samples', value: overview?.soundCount ?? 0 },
+    { label: 'Size', value: overview?.usedBytes ? formatBytes(overview.usedBytes) : '0 KB' },
+  ];
+
+  return (
+    <section
+      className="card w-full gap-4 border border-base-300 bg-base-100 p-4"
+      aria-label="Workspace"
+    >
+      <div className="flex items-center gap-3">
+        <h2 className="font-semibold">Your workspace</h2>
+        <button
+          type="button"
+          className="btn btn-sm ml-auto"
+          disabled={isBusy || isPlaying}
+          onClick={close}
+        >
+          {connectedDevice ? 'Switch to the EP-133' : 'Close'}
+        </button>
+      </div>
+      <dl className="grid grid-cols-3 gap-3">
+        {stats.map(({ label, value }) => (
+          <div key={label} className="flex min-w-0 flex-col-reverse">
+            <dt className="text-sm opacity-70">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm opacity-70">
+        Changes are saved in this browser by themselves and never touch your EP-133. The browser can
+        delete its data, so download a file now and then.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          disabled={!canSend || isBusy || isPlaying}
+          title={connectedDevice ? undefined : 'Connect an EP-133 to send your work to it'}
+          onClick={handleSend}
+        >
+          Send to EP-133
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={!hasContent || isBusy}
+          onClick={handleDownload}
+        >
+          Download .pak
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={isBusy || isPlaying}
+          onClick={() => inputRef.current?.click()}
+        >
+          Open file
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".pak,.ppak,.tar"
+          className="hidden"
+          data-testid="workspace-file"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file) {
+              openFile(file);
+            }
+          }}
+        />
+      </div>
+      {!connectedDevice && (
+        <p className="text-sm opacity-70">Connect an EP-133 to send your work to it.</p>
+      )}
+      {plan && (
+        <SendWorkspaceDialog
+          plan={plan}
+          initialProject={projectId || plan.projects[0]?.projectId || 0}
+          onClose={() => setPlan(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+export default WorkspaceCard;

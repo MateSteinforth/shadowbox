@@ -2,16 +2,31 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtom, useAtomValue } from 'jotai';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import { deviceBusyAtom, savingStatusAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
+import useWorkspace from '~/hooks/useWorkspace';
 import { SKU_EP133 } from '~/lib/constants';
-import { deleteBackup, downloadBackup, listBackups, ProjectBackup } from '~/lib/editor/backups';
+import {
+  addBackup,
+  deleteBackup,
+  downloadBackup,
+  listBackups,
+  ProjectBackup,
+} from '~/lib/editor/backups';
 import { backUpProject } from '~/lib/editor/fullBackup';
 import { writeProject } from '~/lib/editor/save';
 import { discardChanges } from '~/lib/editor/send';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
+import { saveWorkspace } from '~/lib/workspace/save';
+import {
+  clearWorkspaceProject,
+  readWorkspaceProject,
+  writeWorkspaceProject,
+} from '~/lib/workspace/storage';
+import WorkspaceCard from '../shell/WorkspaceCard';
 import FullBackupSection from './FullBackupSection';
 
 const PROJECT_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -28,7 +43,11 @@ function BackupsView() {
     networkMode: 'always',
     retry: false,
   });
-  const isReady = device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !deviceBusy;
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const { refresh } = useWorkspace();
+  const isReady =
+    (isWorkspace && !deviceBusy) ||
+    (device?.sku === SKU_EP133 && !store.get(droppedBackupFileAtom) && !deviceBusy);
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -42,6 +61,13 @@ function BackupsView() {
 
   const handleBackUp = (projectId: number) =>
     run(async () => {
+      if (isWorkspace) {
+        if (await saveWorkspace()) {
+          await addBackup(projectId, await readWorkspaceProject(projectId));
+          showToast(`Project ${projectId} was backed up`, 'info');
+        }
+        return;
+      }
       try {
         setSavingStatus(`Reading project ${projectId}...`);
         await backUpProject(projectId);
@@ -51,16 +77,44 @@ function BackupsView() {
       }
     });
 
+  const refreshProject = async (projectId: number) => {
+    await queryClient.refetchQueries({ queryKey: ['project', String(projectId)] });
+    await refresh();
+  };
+
+  const handleClear = (projectId: number) => {
+    if (!window.confirm(`Clear project ${projectId}? A backup of it is kept below.`)) {
+      return;
+    }
+    run(async () => {
+      if (await saveWorkspace()) {
+        await addBackup(projectId, await readWorkspaceProject(projectId));
+        await clearWorkspaceProject(projectId);
+        await refreshProject(projectId);
+        showToast(`Project ${projectId} is empty now`, 'info');
+      }
+    });
+  };
+
   const handleRestore = (backup: ProjectBackup) => {
     const isOpen = session?.projectId === String(backup.projectId);
     const warning =
       isOpen && isDirty ? ' Changes that are not on the device yet will be lost.' : '';
-    const question = `Replace project ${backup.projectId} on the device with this backup?${warning}`;
+    const place = isWorkspace ? 'in your workspace' : 'on the device';
+    const question = `Replace project ${backup.projectId} ${place} with this backup?${isWorkspace ? '' : warning}`;
     if (!window.confirm(question)) {
       return;
     }
 
     run(async () => {
+      if (isWorkspace) {
+        if (await saveWorkspace()) {
+          await writeWorkspaceProject(backup.projectId, backup.data);
+          await refreshProject(backup.projectId);
+          showToast(`Project ${backup.projectId} was restored`, 'info');
+        }
+        return;
+      }
       try {
         if (isOpen) {
           discardChanges();
@@ -84,7 +138,7 @@ function BackupsView() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <h1 className="text-xl font-semibold">Backups</h1>
       <div className="grid gap-4 lg:grid-cols-2">
-        <FullBackupSection />
+        {isWorkspace ? <WorkspaceCard /> : <FullBackupSection />}
         <section className="card flex flex-col gap-3 border border-base-300 bg-base-100 p-3 md:p-4">
           <h2 className="font-semibold">One project</h2>
           <p className="text-sm">Choose a project to back it up now, without its samples.</p>
@@ -113,6 +167,16 @@ function BackupsView() {
               );
             })}
           </div>
+          {isWorkspace && session && (
+            <button
+              type="button"
+              className="btn btn-sm self-start"
+              disabled={!isReady}
+              onClick={() => handleClear(Number(session.projectId))}
+            >
+              Clear project {session.projectId}
+            </button>
+          )}
         </section>
       </div>
       <div>

@@ -67,7 +67,7 @@ export const VIEWS: AppView[] = [
       {
         path: PATHS.PLAY,
         label: 'Play',
-        description: 'Play the pads of your connected device live.',
+        description: 'Play the pads live.',
         needsProject: false,
         isEditor: false,
         component: PlayView,
@@ -91,7 +91,7 @@ export const VIEWS: AppView[] = [
       {
         path: PATHS.SAMPLES,
         label: 'Samples',
-        description: 'All samples stored on the device. Upload more or put them on pads.',
+        description: 'All stored samples. Upload more or put them on pads.',
         needsProject: false,
         isEditor: false,
         component: SamplesView,

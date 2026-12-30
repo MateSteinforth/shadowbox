@@ -1,12 +1,14 @@
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useState } from 'preact/hooks';
 import { deviceSkuAtom } from '~/atoms/deviceSku';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import { SKU_EP133 } from '~/lib/constants';
 import { initDevice } from '../lib/midi';
 import { TEDevice } from '../lib/midi/types';
 import DeviceContext from './DeviceContext';
 
 function DeviceProvider({ children }: { children: preact.ComponentChildren }) {
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const [device, setDevice] = useState<TEDevice | null>(null);
   const [deviceError, setDeviceError] = useState<Error | null>(null);
   const [, setDeviceSku] = useAtom(deviceSkuAtom);
@@ -31,7 +33,9 @@ function DeviceProvider({ children }: { children: preact.ComponentChildren }) {
   }, []);
 
   return (
-    <DeviceContext.Provider value={{ device, error: deviceError }}>
+    <DeviceContext.Provider
+      value={{ device: isWorkspace ? null : device, connectedDevice: device, error: deviceError }}
+    >
       {children}
     </DeviceContext.Provider>
   );

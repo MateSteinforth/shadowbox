@@ -8,6 +8,7 @@ import {
   droppedProjectFileAtom,
   unzippedBackupAtom,
 } from '~/atoms/droppedProjectFile';
+import { workspaceSourceAtom } from '~/atoms/workspace';
 import { DROPPED_FILE_ID } from '~/lib/constants';
 import { withDevice } from '../lib/editor/deviceLock';
 import { activateProject } from '../lib/editor/save';
@@ -25,11 +26,15 @@ import {
 import { store } from '../lib/store';
 import { showToast } from '../lib/toast';
 import { untar } from '../lib/untar';
+import { collectWorkspaceSounds } from '../lib/workspace/sounds';
+import { readWorkspaceProject } from '../lib/workspace/storage';
 import { ProjectRawData } from '../types/types';
 import useDevice from './useDevice';
 
 function useProject(id?: number | string) {
   const { device } = useDevice();
+  const workspaceSource = useAtomValue(workspaceSourceAtom);
+  const isWorkspace = !!workspaceSource;
   const deviceSku = useAtomValue(deviceSkuAtom);
   const droppedProjectFile = useAtomValue(droppedProjectFileAtom);
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
@@ -37,15 +42,18 @@ function useProject(id?: number | string) {
 
   const queryClient = useQueryClient();
 
+  const queryKey = ['project', id, workspaceSource ?? 'device'];
+  const run = isWorkspace ? <T>(task: () => Promise<T>) => task() : withDevice;
+
   const result = useQuery<ProjectRawData | null>({
-    queryKey: ['project', id],
+    queryKey,
     queryFn: () =>
-      withDevice(async () => {
+      run(async () => {
         if (!id) {
           return null;
         }
 
-        if (!droppedBackupFile && !device) {
+        if (!droppedBackupFile && !device && !isWorkspace) {
           return null;
         }
 
@@ -53,7 +61,9 @@ function useProject(id?: number | string) {
         let unzippedBackup: JSZip | undefined;
 
         try {
-          if (droppedBackupFile) {
+          if (isWorkspace) {
+            archiveData = await readWorkspaceProject(Number(id));
+          } else if (droppedBackupFile) {
             unzippedBackup = store.get(unzippedBackupAtom) ?? undefined;
             if (!unzippedBackup) {
               unzippedBackup = await JSZip.loadAsync(droppedBackupFile);
@@ -71,7 +81,7 @@ function useProject(id?: number | string) {
           } else {
             archiveData = takeSentArchive(String(id));
             if (!archiveData) {
-              if (!queryClient.getQueryData(['project', id])) {
+              if (!queryClient.getQueryData(queryKey)) {
                 await activateProject(Number(id));
               }
               const archive = await getProjectFile(Number(id));
@@ -80,9 +90,11 @@ function useProject(id?: number | string) {
           }
 
           const files = await untar(archiveData);
-          const sounds = unzippedBackup
-            ? await loadSoundsFromBackup(unzippedBackup, files)
-            : await collectSounds(files);
+          const sounds = isWorkspace
+            ? await collectWorkspaceSounds(archiveData)
+            : unzippedBackup
+              ? await loadSoundsFromBackup(unzippedBackup, files)
+              : await collectSounds(files);
           const settings = collectSettings(files);
           const pads = collectPads(files, sounds);
           const scenes = collectScenesAndPatterns(files, device?.sku || backupSku || deviceSku);
@@ -117,7 +129,7 @@ function useProject(id?: number | string) {
       }),
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
-    enabled: !!id && (!!device || !!droppedBackupFile),
+    enabled: !!id && (!!device || !!droppedBackupFile || isWorkspace),
   });
 
   return result;

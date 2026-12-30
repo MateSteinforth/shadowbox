@@ -1,5 +1,6 @@
 const BLOCK = 512;
 const NAME_SIZE = 100;
+const MODE_OFFSET = 100;
 const SIZE_OFFSET = 124;
 const SIZE_LENGTH = 12;
 const CHECKSUM_OFFSET = 148;
@@ -128,6 +129,32 @@ function buildEntry(template: ArchiveEntry, name: string, data: Uint8Array): Arc
   body.set(data);
 
   return { name, isFile: true, header, body, size: data.length };
+}
+
+function createEntry(name: string, data: Uint8Array, isFile: boolean): ArchiveEntry {
+  const header = new Uint8Array(BLOCK);
+  writeText(header, 0, name);
+  writeText(header, MODE_OFFSET, isFile ? '0000644' : '0000755');
+  if (data.length > 0) {
+    writeText(header, SIZE_OFFSET, data.length.toString(8));
+  }
+  header.fill(32, CHECKSUM_OFFSET, CHECKSUM_OFFSET + CHECKSUM_LENGTH);
+  header[TYPE_OFFSET] = isFile ? 48 : 53;
+  const checksum = computeChecksum(header).toString(8);
+  writeText(header, CHECKSUM_OFFSET, checksum);
+  header[CHECKSUM_OFFSET + checksum.length] = 0;
+
+  const body = new Uint8Array(paddedSize(data.length));
+  body.set(data);
+  return { name, isFile, header, body, size: data.length };
+}
+
+export function createFileEntry(name: string, data: Uint8Array) {
+  return createEntry(name, data, true);
+}
+
+export function createFolderEntry(name: string) {
+  return createEntry(name, new Uint8Array(), false);
 }
 
 export function replaceEntry(archive: Archive, name: string, data: Uint8Array): Archive {

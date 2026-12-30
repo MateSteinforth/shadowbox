@@ -1,9 +1,13 @@
 import { GROUPS } from '~/lib/constants';
+import { Group } from '~/types/types';
 import { EditorDoc, getScenes, getTicksPerBar } from './doc';
 import { getNotes, getPatternName, PatternDoc } from './patterns';
 import { getSong, SceneInfo } from './scenes';
 
-export type PlaybackSource = { type: 'song' } | { type: 'scene'; scene: number };
+export type PlaybackSource =
+  | { type: 'song' }
+  | { type: 'scene'; scene: number }
+  | { type: 'pattern'; group: Group; index: number };
 
 export type ObservedNote = { note: number; ticks: number };
 
@@ -19,7 +23,7 @@ const MIN_NOTES = 4;
 const MIN_SCORE = 0.6;
 const notesCache = new WeakMap<PatternDoc, ReturnType<typeof getNotes>>();
 
-function getCachedNotes(pattern: PatternDoc) {
+export function getCachedNotes(pattern: PatternDoc) {
   const notes = notesCache.get(pattern) ?? getNotes(pattern);
   notesCache.set(pattern, notes);
   return notes;
@@ -32,7 +36,20 @@ export function getSceneBars(doc: EditorDoc, scene: SceneInfo) {
   );
 }
 
+function getPatternSection(doc: EditorDoc, group: Group, index: number): Section[] {
+  const scene: SceneInfo = {
+    number: 0,
+    patterns: { a: 0, b: 0, c: 0, d: 0, [group]: index },
+    timeSignature: { numerator: 4, denominator: 4 },
+  };
+  const bars = doc.patterns[getPatternName(group, index)]?.bars ?? 1;
+  return [{ scene, songIndex: null, start: 0, length: bars * getTicksPerBar(scene.timeSignature) }];
+}
+
 function getSections(doc: EditorDoc, source: PlaybackSource): Section[] {
+  if (source.type === 'pattern') {
+    return getPatternSection(doc, source.group, source.index);
+  }
   const scenes = getScenes(doc);
   const order = source.type === 'song' && doc.scenes ? getSong(doc.scenes) : [];
   const numbers = source.type === 'song' ? order : [source.scene];
@@ -88,7 +105,10 @@ function isExpected(doc: EditorDoc, sections: Section[], { note, ticks }: Observ
 }
 
 function isSameSource(a: PlaybackSource, b: PlaybackSource | null) {
-  return a.type === b?.type && (a.type === 'song' || (b.type === 'scene' && a.scene === b.scene));
+  if (a.type === 'scene') {
+    return b?.type === 'scene' && a.scene === b.scene;
+  }
+  return a.type === 'song' && b?.type === 'song';
 }
 
 export function detectPlayback(

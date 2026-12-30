@@ -5,6 +5,7 @@ import { getFile, getFileNodeByPath } from '../midi/fs';
 import { pcmToWavBlob } from '../pcmToWav';
 import { store } from '../store';
 import { AbortError, audioFormatAsBitDepth, findSoundIdByPad } from '../utils';
+import { isWorkspaceOpen, readWorkspacePcm } from '../workspace/storage';
 
 let _colorIndex = 0;
 
@@ -184,6 +185,12 @@ export async function downloadPcm(
   soundId: number,
   progressCallback?: (bytesRead: number, totalRemaining: number) => void,
 ) {
+  if (isWorkspaceOpen()) {
+    const pcm = await readWorkspacePcm(soundId);
+    progressCallback?.(pcm.length, pcm.length);
+    return pcm;
+  }
+
   const backupZip = store.get(unzippedBackupAtom);
 
   if (backupZip) {

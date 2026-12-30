@@ -6,6 +6,7 @@ import { getPadNote, sendNoteOff, sendNoteOn } from '~/lib/midi/live';
 import { Group } from '~/types/types';
 import useActiveProject from './useActiveProject';
 import useEditor from './useEditor';
+import usePreviewPad from './usePreviewPad';
 
 const VELOCITY = 100;
 const MIN_NOTE_MS = 200;
@@ -13,6 +14,7 @@ const MAX_NOTE_MS = 3_000;
 
 function usePadAudition() {
   const { session, doc } = useEditor();
+  const preview = usePreviewPad();
   const { canPlayOnDevice } = useActiveProject();
   const stopRef = useRef<(() => void) | null>(null);
 
@@ -31,6 +33,10 @@ function usePadAudition() {
 
   const playOnDevice = (group: Group, pad: number) => {
     stop();
+    if (preview.isWorkspace) {
+      preview.play(group, pad, VELOCITY);
+      return true;
+    }
     const raw = doc ? getPad(doc, group, pad) : null;
     if (!canPlayOnDevice || !raw || hasChanges(group, pad)) {
       return false;

@@ -3,6 +3,7 @@ import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { chopAtom, padSelectionAtom, transportAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import useActiveProject from '~/hooks/useActiveProject';
 import useEditor from '~/hooks/useEditor';
 import useFollowDevice from '~/hooks/useFollowDevice';
@@ -67,7 +68,8 @@ function PadsView() {
   const getTiles = usePadTiles();
   const padDrop = usePadDrop();
   const { hasChanges, playOnDevice, canPlayOnDevice } = usePadAudition();
-  const isPlaying = !!useAtomValue(transportAtom);
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const isPlaying = !!useAtomValue(transportAtom) && !isWorkspace;
   const setChop = useSetAtom(chopAtom);
   const [, navigate] = useLocation();
   const [playRequest, setPlayRequest] = useState({ key: '', count: 0 });
@@ -79,7 +81,8 @@ function PadsView() {
   };
 
   const showPlayhead = (playedGroup: Group, pad: number) => {
-    const saved = session ? getPad(session.base.doc, playedGroup, pad) : null;
+    const playedDoc = isWorkspace ? doc : session?.base.doc;
+    const saved = playedDoc ? getPad(playedDoc, playedGroup, pad) : null;
     const current = doc ? getPad(doc, playedGroup, pad) : null;
     const pads = saved && current ? { saved: decodePad(saved), current: decodePad(current) } : null;
     const isPredictable =
@@ -206,8 +209,9 @@ function PadsView() {
     selection.pads.length === 1
       ? `Pad ${getPadDisplayName(group, selection.pads[0])}`
       : `${selection.pads.length} pads`;
-  const soundSource =
-    canPlayOnDevice && !hasChanges(group, selection.pads[0])
+  const soundSource = isWorkspace
+    ? 'Tap plays a preview'
+    : canPlayOnDevice && !hasChanges(group, selection.pads[0])
       ? 'Tap plays on the device'
       : canEdit && hasChanges(group, selection.pads[0])
         ? 'Not sent yet: tap plays the trim in the browser'
@@ -244,7 +248,7 @@ function PadsView() {
     >
       <DeviceProjectNotice />
       {!canEdit && !savingStatus && (
-        <div className="alert py-2 text-sm">View only. Connect an EP-133 to edit its projects.</div>
+        <div className="alert py-2 text-sm">This project is view only.</div>
       )}
       {settings ? (
         <>

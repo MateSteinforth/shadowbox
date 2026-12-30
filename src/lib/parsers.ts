@@ -72,7 +72,7 @@ function timeStretch(data: number): Pad['timeStretch'] {
   }
 }
 
-function timeStretchBars(data: number) {
+export function timeStretchBars(data: number) {
   switch (data) {
     case 0:
       return 1;

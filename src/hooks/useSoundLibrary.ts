@@ -3,9 +3,11 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import { soundLibraryAtom } from '~/atoms/editor';
+import { workspaceSourceAtom } from '~/atoms/workspace';
 import { SKU_EP133 } from '~/lib/constants';
 import { getSoundIdFromNode, listSamples, loadSound } from '~/lib/editor/samples';
 import { store } from '~/lib/store';
+import { WORKSPACE_KEY } from '~/lib/workspace/save';
 import { Sound } from '~/types/types';
 import useDevice from './useDevice';
 
@@ -20,10 +22,12 @@ function useSoundLibrary({ shouldLoadNames }: { shouldLoadNames: boolean }) {
   const [library, setLibrary] = useAtom(soundLibraryAtom);
   const [nameError, setNameError] = useState<string | null>(null);
   const queryClient = useQueryClient();
-  const isAvailable = !!device && !droppedBackupFile;
+  const workspaceSource = useAtomValue(workspaceSourceAtom);
+  const isWorkspace = !!workspaceSource;
+  const isAvailable = isWorkspace || (!!device && !droppedBackupFile);
 
   const { data: nodes = null, error } = useQuery({
-    queryKey: [...SOUND_NODES_KEY, device?.serial],
+    queryKey: [...SOUND_NODES_KEY, workspaceSource ?? device?.serial],
     queryFn: listSamples,
     enabled: isAvailable,
     staleTime: Number.POSITIVE_INFINITY,
@@ -63,7 +67,7 @@ function useSoundLibrary({ shouldLoadNames }: { shouldLoadNames: boolean }) {
           setNameError(err instanceof Error ? err.message : String(err));
         }
       }
-      if (batch.length > 0) {
+      if (batch.length > 0 && !isCancelled) {
         flush();
       }
     };
@@ -97,6 +101,8 @@ function useSoundLibrary({ shouldLoadNames }: { shouldLoadNames: boolean }) {
     for (const id of [...removed, ...added.map((sound) => sound.id)]) {
       queryClient.removeQueries({ queryKey: ['waveform', id] });
     }
+    queryClient.invalidateQueries({ queryKey: SAMPLE_USAGE_KEY });
+    queryClient.invalidateQueries({ queryKey: WORKSPACE_KEY });
     await queryClient.invalidateQueries({ queryKey: SOUND_NODES_KEY });
   };
 
@@ -107,7 +113,7 @@ function useSoundLibrary({ shouldLoadNames }: { shouldLoadNames: boolean }) {
     usedBytes,
     error: error?.message ?? nameError,
     isAvailable,
-    canWrite: isAvailable && device?.sku === SKU_EP133,
+    canWrite: isWorkspace || (isAvailable && device?.sku === SKU_EP133),
     applyChanges,
   };
 }

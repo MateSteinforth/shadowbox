@@ -113,7 +113,7 @@ function UploadDialog({
   return (
     <Dialog isOpen={true} onClose={onClose}>
       <div className="flex flex-col gap-3 text-sm">
-        <h2 className="text-lg font-semibold">Upload to the device</h2>
+        <h2 className="text-lg font-semibold">Upload samples</h2>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <label className="flex items-center gap-2">
             First slot

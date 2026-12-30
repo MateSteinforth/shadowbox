@@ -24,7 +24,7 @@ function usePadDrop() {
       return false;
     }
     if (!canEdit && !savingStatus) {
-      showToast('This project is view only. Connect an EP-133 to edit it.', 'error');
+      showToast('This project is view only.', 'error');
     }
     return canEdit;
   };

@@ -21,11 +21,11 @@ export function takeSentArchive(projectId: string) {
   return bytes;
 }
 
-function buildValidArchive(base: EditorBase, doc: EditorDoc) {
+export function buildValidArchive(base: EditorBase, doc: EditorDoc) {
   const bytes = buildArchive(base, doc);
   const problems = validateArchive(base, bytes, doc.sceneCount);
   if (problems.length > 0) {
-    throw new Error(`Not sent. ${problems.slice(0, 3).join(' ')}`);
+    throw new Error(`Not saved. ${problems.slice(0, 3).join(' ')}`);
   }
   return bytes;
 }

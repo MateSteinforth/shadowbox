@@ -10,17 +10,19 @@ import {
   soundLibraryAtom,
 } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import { getPatternIndexes, isSameArchive, loadEditorBase } from '~/lib/editor/doc';
 import { store } from '~/lib/store';
 import { showToast } from '~/lib/toast';
 import useDevice from './useDevice';
 import useProject from './useProject';
-import { SOUND_NODES_KEY } from './useSoundLibrary';
+import { SAMPLE_USAGE_KEY, SOUND_NODES_KEY } from './useSoundLibrary';
 
 function useEditorSession() {
   const projectId = useAtomValue(projectIdAtom);
   const { data } = useProject(projectId);
   const { device } = useDevice();
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const queryClient = useQueryClient();
   const setSession = useSetAtom(editorSessionAtom);
   const setAssignedSounds = useSetAtom(assignedSoundsAtom);
@@ -30,9 +32,10 @@ function useEditorSession() {
     if (!device) {
       store.set(soundLibraryAtom, {});
       queryClient.removeQueries({ queryKey: SOUND_NODES_KEY });
+      queryClient.removeQueries({ queryKey: SAMPLE_USAGE_KEY });
       queryClient.removeQueries({ queryKey: ['waveform'] });
     }
-  }, [device]);
+  }, [device, isWorkspace]);
 
   useEffect(() => {
     let isCancelled = false;

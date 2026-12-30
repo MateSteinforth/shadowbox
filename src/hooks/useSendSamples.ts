@@ -1,5 +1,6 @@
 import { useAtomValue, useSetAtom } from 'jotai';
 import { assignedSoundsAtom, autoSendAtom, savingStatusAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import {
   cleanName,
   encodePcm,
@@ -16,8 +17,9 @@ import {
   PadSettings,
   patchPad,
 } from '~/lib/editor/pads';
+import { storeSamples } from '~/lib/editor/sampleStore';
 import { getFrameCount } from '~/lib/editor/samples';
-import { SampleUpload, uploadSamples } from '~/lib/editor/soundWriter';
+import { SampleUpload } from '~/lib/editor/soundWriter';
 import { DeviceFaultError } from '~/lib/stems/deviceMonitor';
 import { showToast } from '~/lib/toast';
 import { Group, Sound } from '~/types/types';
@@ -32,6 +34,7 @@ type PadTarget = {
 function useSendSamples() {
   const { canEdit, apply } = useEditor();
   const { applyChanges } = useSoundLibrary({ shouldLoadNames: false });
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const isAutomatic = useAtomValue(autoSendAtom);
   const setSavingStatus = useSetAtom(savingStatusAtom);
   const setAssignedSounds = useSetAtom(assignedSoundsAtom);
@@ -102,8 +105,8 @@ function useSendSamples() {
     });
 
     try {
-      setSavingStatus('Checking device...');
-      const { sounds, error } = await uploadSamples(uploads, setSavingStatus);
+      setSavingStatus(isWorkspace ? 'Saving samples...' : 'Checking device...');
+      const { sounds, error } = await storeSamples(uploads, setSavingStatus);
       onStored(new Map(sounds.map((sound, index) => [indexes[index], sound])));
       setAssignedSounds((current) => ({
         ...current,
@@ -127,17 +130,18 @@ function useSendSamples() {
       if (error) {
         console.error(error);
         showToast(
-          `${sounds.length} of ${uploads.length} samples were sent. ${error.message}`,
+          `${sounds.length} of ${uploads.length} samples were stored. ${error.message}`,
           'error',
         );
         return false;
       }
 
       const subject = uploads.length === 1 ? 'The sample is' : 'The samples are';
+      const place = isWorkspace ? 'in your workspace' : 'on the device';
       showToast(
-        target
+        target && !isWorkspace
           ? `${subject} on the device. ${isAutomatic ? 'The pads follow in a moment.' : 'Press Send now to update the pads, too.'}`
-          : `${subject} on the device.`,
+          : `${subject} ${place}.`,
         'info',
       );
       return true;

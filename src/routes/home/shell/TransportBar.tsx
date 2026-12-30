@@ -1,5 +1,6 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLocation } from 'wouter-preact';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import {
   exportBusyAtom,
@@ -8,13 +9,16 @@ import {
   switchingProjectAtom,
   transportAtom,
 } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
 import { holdDevice } from '~/lib/editor/deviceLock';
 import { clampBpm, getBpm, MIN_BPM, setBpm } from '~/lib/editor/projectSettings';
 import { createTransport, Transport, watchNotes } from '~/lib/midi/live';
+import { PATHS } from '~/lib/paths';
 import { showToast } from '~/lib/toast';
+import { createPreviewTransport } from '~/lib/workspace/transport';
 import TempoField from './TempoField';
 
 const DEFAULT_BPM = 120;
@@ -22,11 +26,15 @@ const TAP_RESET_MS = 60_000 / MIN_BPM + 500;
 const MAX_TAPS = 8;
 const SILENCE_MS = 4_000;
 const RESUME_MS = 3_000;
+const PREVIEW_HINT =
+  'Plays a preview in the browser: samples, trims, pitch and levels without effects. It plays the song on the Song page and the open scene everywhere else.';
 const CLOCK_HINT =
   'Play and tempo only work when the device follows the MIDI clock: press SHIFT + ERASE, type 101, press ENTER. Type 100 to switch it off again.';
 
 function TransportBar() {
   const { device } = useDevice();
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const [location] = useLocation();
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
   const { session, doc, canEdit, apply } = useEditor();
   const isSaving = !!useAtomValue(savingStatusAtom);
@@ -45,7 +53,8 @@ function TransportBar() {
   const transportRef = useRef<Transport | null>(null);
   const tapsRef = useRef<number[]>([]);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const disabled = !device || isSaving || isExportBusy || !!sendStatus || isSwitching;
+  const disabled =
+    !(isWorkspace ? doc : device) || isSaving || isExportBusy || !!sendStatus || isSwitching;
   const bpm = customBpm ?? projectBpm ?? DEFAULT_BPM;
 
   const bpmRef = useRef(bpm);
@@ -94,6 +103,9 @@ function TransportBar() {
     clearTimeout(tapTimerRef.current);
     tapsRef.current = [];
     setCustomBpm(null);
+    if (isWorkspace) {
+      dispose();
+    }
   }, [session?.projectId]);
 
   useEffect(() => {
@@ -101,7 +113,7 @@ function TransportBar() {
   }, [bpm]);
 
   useEffect(() => {
-    if (!isPlaying) {
+    if (!isPlaying || isWorkspace) {
       return;
     }
     const timer = setTimeout(() => showToast(`Nothing playing? ${CLOCK_HINT}`, 'info'), SILENCE_MS);
@@ -136,6 +148,19 @@ function TransportBar() {
     }
     setIsStarting(true);
     try {
+      if (isWorkspace) {
+        const preview = createPreviewTransport(bpmRef.current, location.startsWith(PATHS.SONG));
+        await preview.prepare();
+        if (count !== startCountRef.current) {
+          return;
+        }
+        preview.setBpm(bpmRef.current);
+        transportRef.current = preview;
+        preview.start();
+        setPlayingTransport(preview);
+        setIsStarting(false);
+        return;
+      }
       if (!releaseRef.current) {
         const release = await holdDevice();
         if (count !== startCountRef.current) {
@@ -179,7 +204,7 @@ function TransportBar() {
     tapTimerRef.current = setTimeout(() => changeBpmRef.current(next), TAP_RESET_MS);
   };
 
-  if (droppedBackupFile || (!device && !doc)) {
+  if (isWorkspace ? !doc : droppedBackupFile || (!device && !doc)) {
     return null;
   }
 
@@ -192,7 +217,13 @@ function TransportBar() {
         type="button"
         className="btn btn-primary btn-sm btn-square"
         aria-label={isPlaying ? 'Stop' : 'Play'}
-        title={isPlaying ? 'Stop' : 'Play the project that is active on the device'}
+        title={
+          isPlaying
+            ? 'Stop'
+            : isWorkspace
+              ? 'Play a preview in the browser'
+              : 'Play the project that is active on the device'
+        }
         disabled={disabled}
         onClick={toggle}
       >
@@ -225,8 +256,8 @@ function TransportBar() {
         type="button"
         className="btn btn-ghost btn-sm btn-square"
         aria-label="Help for play and tempo"
-        title={CLOCK_HINT}
-        onClick={() => showToast(CLOCK_HINT, 'info')}
+        title={isWorkspace ? PREVIEW_HINT : CLOCK_HINT}
+        onClick={() => showToast(isWorkspace ? PREVIEW_HINT : CLOCK_HINT, 'info')}
       >
         ?
       </button>

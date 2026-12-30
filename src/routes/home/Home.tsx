@@ -17,6 +17,7 @@ import useKitStorage from '~/hooks/useKitStorage';
 import { usePageMeta } from '~/hooks/usePageMeta';
 import usePlaybackDetection from '~/hooks/usePlaybackDetection';
 import useProjectOnDevice from '~/hooks/useProjectOnDevice';
+import useWorkspaceSave from '~/hooks/useWorkspaceSave';
 import { PATHS } from '~/lib/paths';
 import ExportView from './Export/ExportView';
 import FeedbackDialog from './FeedbackDialog';
@@ -49,6 +50,7 @@ function Home() {
   useKitStorage();
   useDeviceCursor();
   useAutoSend();
+  useWorkspaceSave();
   useProjectOnDevice();
   usePlaybackDetection();
   usePageMeta({
@@ -89,9 +91,7 @@ function Home() {
             </div>
           )}
           {isReady && current.section.isEditor && !canEdit && !savingStatus && (
-            <div className="alert mb-4 py-2 text-sm">
-              View only. Connect an EP-133 to edit its projects.
-            </div>
+            <div className="alert mb-4 py-2 text-sm">This project is view only.</div>
           )}
           {isReady && View && !isExport && <View key={current.section.path} />}
           {(hasOpenedExport || isExport) && (hasProject || isExportBusy) && (

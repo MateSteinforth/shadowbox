@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useDrop } from 'react-dnd';
 import { NativeTypes } from 'react-dnd-html5-backend';
 import { autoSendAtom, chopAtom, padGroupAtom, transportAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
 import usePadTiles from '~/hooks/usePadTiles';
@@ -61,7 +62,8 @@ type DropItem = {
 function ChopView() {
   const [chop, setChop] = useAtom(chopAtom);
   const group = useAtomValue(padGroupAtom);
-  const isPlaying = !!useAtomValue(transportAtom);
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const isPlaying = !!useAtomValue(transportAtom) && !isWorkspace;
   const isAutomatic = useAtomValue(autoSendAtom);
   const { session, doc, sounds, canEdit, savingStatus } = useEditor();
   const { nodes, usedBytes, library, isAvailable, canWrite } = useSoundLibrary({
@@ -167,9 +169,11 @@ function ChopView() {
     });
     showToast(
       `${placed.length} chops are on group ${group.toUpperCase()}. ${
-        isAutomatic
-          ? 'They reach the device in a moment.'
-          : 'Press Send now to put them on the device.'
+        isWorkspace
+          ? ''
+          : isAutomatic
+            ? 'They reach the device in a moment.'
+            : 'Press Send now to put them on the device.'
       }`,
       'info',
     );
@@ -256,7 +260,7 @@ function ChopView() {
           className={clsx('btn btn-sm', !chop && 'btn-primary')}
           onClick={() => setIsPickerOpen(true)}
         >
-          From the device
+          {isWorkspace ? 'From the workspace' : 'From the device'}
         </button>
       )}
       <button
@@ -314,7 +318,7 @@ function ChopView() {
                 <h2 className="truncate font-semibold">{getChopName(chop)}</h2>
                 <p className="text-sm opacity-70">
                   {deviceSound
-                    ? `Sample ${deviceSound.id} on the device`
+                    ? `Sample ${deviceSound.id}${isWorkspace ? '' : ' on the device'}`
                     : 'File from your computer'}
                 </p>
               </div>
@@ -470,8 +474,9 @@ function ChopView() {
             )}
             {uploadBytes > 0 && (
               <p className="opacity-70">
-                The part between the red handles is stored once on the device (
-                {formatBytes(uploadBytes)}). All chops share it.
+                The part between the red handles is stored once{' '}
+                {isWorkspace ? 'in your workspace' : 'on the device'} ({formatBytes(uploadBytes)}).
+                All chops share it.
               </p>
             )}
           </div>
@@ -488,8 +493,8 @@ function ChopView() {
             {!canEdit && !savingStatus && (
               <span className="opacity-70">
                 {session
-                  ? 'Connect an EP-133 to edit this project.'
-                  : 'Choose a project at the top first.'}
+                  ? 'This project is view only.'
+                  : 'Choose a project first, or open a workspace on the Start page.'}
               </span>
             )}
           </div>

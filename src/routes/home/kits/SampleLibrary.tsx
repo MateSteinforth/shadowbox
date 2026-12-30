@@ -10,8 +10,8 @@ import useOpenFile from '~/hooks/useOpenFile';
 import useSamplePlayer from '~/hooks/useSamplePlayer';
 import useSoundLibrary, { SAMPLE_USAGE_KEY } from '~/hooks/useSoundLibrary';
 import { encodePcm, isAudioFile } from '~/lib/editor/kit';
+import { findUsage, removeSamples } from '~/lib/editor/sampleStore';
 import { formatBytes, getSoundIdFromNode, loadWaveform } from '~/lib/editor/samples';
-import { deleteSamples, findSampleUsage } from '~/lib/editor/soundWriter';
 import { TEFileNode } from '~/lib/midi/types';
 import { pcmToWavBlob } from '~/lib/pcmToWav';
 import { DeviceFaultError } from '~/lib/stems/deviceMonitor';
@@ -44,7 +44,7 @@ function SampleLibrary({
   const queryClient = useQueryClient();
   const usage = useQuery({
     queryKey: [...SAMPLE_USAGE_KEY, 'filter'],
-    queryFn: findSampleUsage,
+    queryFn: findUsage,
     enabled: isUnusedOnly,
     staleTime: 0,
     gcTime: 0,
@@ -80,7 +80,7 @@ function SampleLibrary({
   if (!isAvailable) {
     return (
       <p className="py-10 text-center text-sm opacity-70">
-        Connect your device to see its samples.
+        Connect your EP-133 or open a workspace to see samples.
       </p>
     );
   }
@@ -154,8 +154,8 @@ function SampleLibrary({
     setIsWarningOpen(false);
     run(async () => {
       try {
-        setSavingStatus('Checking device...');
-        await deleteSamples(selectedSlots, setSavingStatus);
+        setSavingStatus('Deleting samples...');
+        await removeSamples(selectedSlots, setSavingStatus);
         setChecked(new Set());
         await applyChanges([], selectedSlots);
         showToast(

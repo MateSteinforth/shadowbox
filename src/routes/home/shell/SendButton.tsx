@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
 import { autoSendAtom, sendErrorAtom, sendStatusAtom, transportAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
 
@@ -9,10 +10,28 @@ function SendButton() {
   const status = useAtomValue(sendStatusAtom);
   const error = useAtomValue(sendErrorAtom);
   const isAutomatic = useAtomValue(autoSendAtom);
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const isPlaying = !!useAtomValue(transportAtom);
 
   if (!session || (!canEdit && !status)) {
     return null;
+  }
+
+  if (isWorkspace) {
+    const label = error && isDirty ? 'Not saved' : isDirty ? 'Saving' : 'Saved';
+    return (
+      <button
+        type="button"
+        className={clsx('btn btn-sm max-sm:btn-square sm:w-28', error && isDirty && 'btn-error')}
+        aria-label={label}
+        title={isDirty ? (error ?? 'Saving in this browser...') : 'Saved in this browser.'}
+        disabled={!isDirty}
+        onClick={() => save()}
+      >
+        <Icon name="check" className="size-4" />
+        <span className="max-sm:hidden">{label}</span>
+      </button>
+    );
   }
 
   if (status) {
@@ -45,7 +64,7 @@ function SendButton() {
       aria-label={label}
       title={isDirty ? (error ?? hint) : 'Everything is on the device.'}
       disabled={!isDirty}
-      onClick={save}
+      onClick={() => save()}
     >
       <Icon name={isDirty ? 'export' : 'check'} className="size-4" />
       <span className="max-sm:hidden">{label}</span>

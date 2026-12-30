@@ -2,10 +2,12 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useCallback, useMemo } from 'preact/hooks';
 import { droppedBackupFileAtom } from '~/atoms/droppedProjectFile';
 import { assignedSoundsAtom, editorSessionAtom, savingStatusAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import { DROPPED_FILE_ID, SKU_EP133 } from '~/lib/constants';
 import { EditorDoc } from '~/lib/editor/doc';
 import { sendProject } from '~/lib/editor/send';
 import { showToast } from '~/lib/toast';
+import { saveWorkspace } from '~/lib/workspace/save';
 import { Sound } from '~/types/types';
 import useDevice from './useDevice';
 import useProject from './useProject';
@@ -21,7 +23,9 @@ function useEditor() {
   const { data } = useProject(session?.projectId);
 
   const isDeviceProject = !droppedBackupFile && session?.projectId !== DROPPED_FILE_ID;
-  const canEdit = !!session && device?.sku === SKU_EP133 && isDeviceProject && !savingStatus;
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const isEditable = isWorkspace || (device?.sku === SKU_EP133 && isDeviceProject);
+  const canEdit = !!session && isEditable && !savingStatus;
   const isDirty = !!session && session.doc !== session.base.doc;
 
   const sounds = useMemo(() => {
@@ -35,7 +39,7 @@ function useEditor() {
   const apply = useCallback(
     (change: (doc: EditorDoc) => EditorDoc) => {
       if (!canEdit) {
-        showToast('This project is view only. Connect an EP-133 to edit it.', 'info');
+        showToast('This project is view only.', 'info');
         return;
       }
 
@@ -95,7 +99,7 @@ function useEditor() {
     apply,
     undo,
     redo,
-    save: sendProject,
+    save: isWorkspace ? saveWorkspace : sendProject,
   };
 }
 

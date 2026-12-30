@@ -7,6 +7,7 @@ import {
   sendErrorAtom,
   transportAtom,
 } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import { sendProject } from '~/lib/editor/send';
 import { getMsSinceLastSentNote, watchNotes } from '~/lib/midi/live';
 import useEditor from './useEditor';
@@ -20,7 +21,8 @@ function useAutoSend() {
   const isExportBusy = useAtomValue(exportBusyAtom);
   const isPlaying = !!useAtomValue(transportAtom);
   const hasError = !!useAtomValue(sendErrorAtom);
-  const isAutomatic = useAtomValue(autoSendAtom);
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const isAutomatic = useAtomValue(autoSendAtom) && !isWorkspace;
   const canSend =
     isAutomatic && isDirty && canEdit && !isBusy && !isExportBusy && !isPlaying && !hasError;
 

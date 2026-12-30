@@ -3,6 +3,8 @@ import { downloadPcm } from '~/lib/exporters/utils';
 import { getSoundMetadata, listSoundNodes } from '~/lib/midi/fs';
 import { TEFileNode } from '~/lib/midi/types';
 import { store } from '~/lib/store';
+import { listWorkspaceNodes } from '~/lib/workspace/sounds';
+import { isWorkspaceOpen, readWorkspacePcm, readWorkspaceSound } from '~/lib/workspace/storage';
 import { Sound } from '~/types/types';
 import { withDevice } from './deviceLock';
 import { cachePcm, readCachedPcm } from './sampleCache';
@@ -25,11 +27,21 @@ export function getSoundIdFromNode(node: TEFileNode) {
   return Number(node.fileName.slice(-7, -4));
 }
 
-export function listSamples() {
+export async function listSamples() {
+  if (isWorkspaceOpen()) {
+    return listWorkspaceNodes();
+  }
   return withDevice(listSoundNodes);
 }
 
-export function loadSound(node: TEFileNode) {
+export async function loadSound(node: TEFileNode): Promise<Sound> {
+  if (isWorkspaceOpen()) {
+    const stored = await readWorkspaceSound(getSoundIdFromNode(node));
+    if (!stored) {
+      throw new Error(`Sample ${getSoundIdFromNode(node)} is not in the workspace.`);
+    }
+    return stored;
+  }
   return withDevice(async (): Promise<Sound> => {
     const meta = await getSoundMetadata(node);
     return { id: getSoundIdFromNode(node), fileNode: node, meta };
@@ -41,7 +53,7 @@ export type Waveform = {
   channels: Float32Array<ArrayBuffer>[];
 };
 
-function decodeWaveform(pcm: Uint8Array, channelCount: number): Waveform {
+export function decodeWaveform(pcm: Uint8Array, channelCount: number): Waveform {
   const frames = Math.floor(pcm.length / BYTES_PER_SAMPLE / channelCount);
   const view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
   const channels = Array.from({ length: channelCount }, () => new Float32Array(frames));
@@ -64,6 +76,10 @@ function decodeWaveform(pcm: Uint8Array, channelCount: number): Waveform {
 }
 
 export async function loadWaveform(sound: Sound, onProgress: (ratio: number) => void) {
+  if (isWorkspaceOpen()) {
+    return decodeWaveform(await readWorkspacePcm(sound.id), sound.meta.channels || 1);
+  }
+
   const hasBackupOpen = !!store.get(unzippedBackupAtom);
   const cached = hasBackupOpen ? null : await readCachedPcm(sound);
   if (cached) {

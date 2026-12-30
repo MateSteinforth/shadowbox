@@ -80,7 +80,7 @@ function SamplePicker({
               ? 'Loading sample list...'
               : loadedCount < nodes.length
                 ? `Reading names: ${loadedCount} of ${nodes.length}`
-                : `${nodes.length} samples on the device`}
+                : `${nodes.length} samples`}
           </p>
         )}
       </div>
