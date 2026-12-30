@@ -1,13 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useAtom, useAtomValue } from 'jotai';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useDrop } from 'react-dnd';
 import { NativeTypes } from 'react-dnd-html5-backend';
-import { autoSendAtom, chopAtom, padGroupAtom, transportAtom } from '~/atoms/editor';
+import {
+  autoSendAtom,
+  chopAtom,
+  padGroupAtom,
+  patternSelectionAtom,
+  transportAtom,
+} from '~/atoms/editor';
 import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
+import useLoopPlayer from '~/hooks/useLoopPlayer';
 import usePadTiles from '~/hooks/usePadTiles';
 import useSendSamples from '~/hooks/useSendSamples';
 import useSoundLibrary from '~/hooks/useSoundLibrary';
@@ -25,9 +32,19 @@ import {
   getChopRanges,
   getChopSampleRate,
 } from '~/lib/editor/chop';
+import {
+  ChopStep,
+  createSteps,
+  findPatternTarget,
+  getLoopTempo,
+  guessLoopBars,
+  renderSteps,
+  writeSteps,
+} from '~/lib/editor/chopSequence';
 import { getPad } from '~/lib/editor/doc';
 import { createKitPad, isAudioFile, KIT_SIZE, planFreeSlots } from '~/lib/editor/kit';
 import { decodePad, PadSettings } from '~/lib/editor/pads';
+import { getBpm } from '~/lib/editor/projectSettings';
 import {
   formatBytes,
   getFrameCount,
@@ -43,11 +60,14 @@ import DeviceProjectNotice from '../pads/DeviceProjectNotice';
 import PadsLayout from '../pads/PadsLayout';
 import SamplePicker from '../pads/SamplePicker';
 import TrimEditor from '../pads/TrimEditor';
+import ChopSequence from './ChopSequence';
 
 const MODES: { id: SliceMode; label: string }[] = [
   { id: 'hits', label: 'At the hits' },
   { id: 'equal', label: 'Equal parts' },
 ];
+const DEFAULT_BPM = 120;
+const DEFAULT_TICKS_PER_BAR = 384;
 const PLAY_MODES: { id: PadSettings['playMode']; label: string }[] = [
   { id: 'oneshot', label: 'To the end' },
   { id: 'key', label: 'While held' },
@@ -88,6 +108,57 @@ function ChopView() {
   const frames = waveform?.peaks.length ?? 0;
   const ranges = chop ? getChopRanges(chop) : [];
   const placed = ranges.slice(0, KIT_SIZE - firstPad);
+  const [selection, setSelection] = useAtom(patternSelectionAtom);
+  const [customBars, setCustomBars] = useState<number | null>(null);
+  const [isTight, setIsTight] = useState(false);
+  const [customSteps, setCustomSteps] = useState<ChopStep[] | null>(null);
+  const [selectedStep, setSelectedStep] = useState<number | null>(null);
+  const bpm = doc?.settings ? getBpm(doc.settings) : DEFAULT_BPM;
+  const target = doc ? findPatternTarget(doc, group, selection.scene) : null;
+  const ticksPerBar = target?.ticksPerBar ?? DEFAULT_TICKS_PER_BAR;
+  const seconds = chop && sampleRate ? Math.max(0.01, (chop.end - chop.start) / sampleRate) : 1;
+  const bars = customBars ?? guessLoopBars(seconds, bpm, ticksPerBar);
+  const loopLength = bars * ticksPerBar;
+  const originalSteps = useMemo(
+    () => createSteps(chop ? getChopRanges(chop) : [], loopLength, isTight),
+    [chop, loopLength, isTight],
+  );
+  const steps = customSteps ?? originalSteps;
+  const renderLoop = useMemo(
+    () =>
+      chop && waveform && steps.length > 0
+        ? () => ({
+            sampleRate,
+            channels: renderSteps(waveform, sampleRate, getChopRanges(chop), steps, {
+              length: loopLength,
+              bpm,
+              shouldCut: isInMuteGroup,
+              isHeld: playMode === 'key',
+            }),
+          })
+        : null,
+    [chop, waveform, sampleRate, steps, loopLength, bpm, isInMuteGroup, playMode],
+  );
+  const loop = useLoopPlayer(renderLoop);
+
+  const changeSteps = (next: ChopStep[] | null) => {
+    setCustomSteps(next);
+    setSelectedStep((current) =>
+      next && current !== null && current < next.length ? current : null,
+    );
+  };
+
+  const stepsKey = JSON.stringify(originalSteps);
+  useEffect(() => {
+    changeSteps(null);
+  }, [stepsKey]);
+
+  const resetLoop = () => {
+    loop.stop();
+    setCustomBars(null);
+    setIsTight(false);
+    setPlayed(null);
+  };
 
   const updateChop = (change: Partial<Chop>) => {
     if (!chop || !waveform) {
@@ -116,7 +187,7 @@ function ChopView() {
     });
 
   const openSound = (sound: Sound) => {
-    setPlayed(null);
+    resetLoop();
     setChop(createChop({ type: 'device', sound }, 0, getFrameCount(sound)));
   };
 
@@ -129,7 +200,7 @@ function ChopView() {
       throw new Error('This is not an audio file. Try a WAV or MP3 file.');
     }
     const kitPad = await createKitPad(file);
-    setPlayed(null);
+    resetLoop();
     setChop(createChop({ type: 'file', file: kitPad }, 0, kitPad.end));
   };
 
@@ -158,17 +229,46 @@ function ChopView() {
     }
   };
 
-  const assignChops = (sound: Sound, offset: number) => {
-    assign(group, new Map(placed.map((_, index) => [firstPad + index, sound])), (target, pad) => {
-      const { start, end } = placed[pad - firstPad];
-      return getChopPadChange(
-        target,
-        { start: start - offset, end: end - offset },
-        { isInMuteGroup, playMode },
-      );
-    });
+  const pressPad = (pad: number) => {
+    const index = pad - firstPad;
+    if (selectedStep === null || !steps[selectedStep] || index < 0 || index >= placed.length) {
+      playChop(index);
+      return;
+    }
+    changeSteps(steps.with(selectedStep, { ...steps[selectedStep], chop: index }));
+    setSelectedStep((selectedStep + 1) % steps.length);
+    if (!loop.isPlaying) {
+      playChop(index);
+    }
+  };
+
+  const assignChops = (sound: Sound, offset: number, withPattern: boolean) => {
+    const used = steps.map((step) =>
+      step.chop !== null && step.chop < placed.length ? step : { ...step, chop: null },
+    );
+    assign(
+      group,
+      new Map(placed.map((_, index) => [firstPad + index, sound])),
+      (target, pad) => {
+        const { start, end } = placed[pad - firstPad];
+        return getChopPadChange(
+          target,
+          { start: start - offset, end: end - offset },
+          { isInMuteGroup, playMode },
+        );
+      },
+      (current) =>
+        withPattern && target ? writeSteps(current, group, firstPad, used, bars, target) : current,
+    );
+    if (withPattern && target) {
+      setSelection({ group, index: target.index, scene: target.scene });
+    }
     showToast(
-      `${placed.length} chops are on group ${group.toUpperCase()}. ${
+      `${placed.length} chops are on group ${group.toUpperCase()}${
+        withPattern && target
+          ? `, and pattern ${group.toUpperCase()}${target.index} plays them in scene ${target.scene}`
+          : ''
+      }. ${
         isWorkspace
           ? ''
           : isAutomatic
@@ -179,7 +279,7 @@ function ChopView() {
     );
   };
 
-  const uploadAndAssign = async () => {
+  const uploadAndAssign = async (withPattern: boolean) => {
     if (!chop || chop.source.type !== 'file' || !nodes) {
       return;
     }
@@ -199,7 +299,7 @@ function ChopView() {
       peaks: file.waveform.peaks.slice(start, end),
       channels: file.waveform.channels.map((channel) => channel.slice(start, end)),
     });
-    assignChops(sound, start);
+    assignChops(sound, start, withPattern);
     setChop({
       ...chop,
       source: { type: 'device', sound },
@@ -209,11 +309,12 @@ function ChopView() {
     });
   };
 
-  const handleApply = () => {
+  const handleApply = (withPattern: boolean) => {
+    loop.stop();
     if (source?.type === 'file') {
-      run(uploadAndAssign());
+      run(uploadAndAssign(withPattern));
     } else if (deviceSound) {
-      assignChops(deviceSound, 0);
+      assignChops(deviceSound, 0, withPattern);
     }
   };
 
@@ -278,7 +379,7 @@ function ChopView() {
     <PadsLayout
       tiles={tiles}
       pressed={(pad) => played !== null && pad === firstPad + played}
-      onPress={(pad) => playChop(pad - firstPad)}
+      onPress={pressPad}
       onDropFiles={(_pad, files) => run(openFiles(files))}
       controls={
         <p className="text-sm opacity-70">
@@ -364,6 +465,27 @@ function ChopView() {
           </div>
         )}
       </section>
+
+      {chop && waveform && steps.length > 0 && (
+        <ChopSequence
+          steps={steps}
+          length={loopLength}
+          bars={bars}
+          bpm={bpm}
+          loopTempo={getLoopTempo(seconds, bars, ticksPerBar)}
+          isTight={isTight}
+          selected={selectedStep}
+          isPlaying={loop.isPlaying}
+          getProgress={loop.getProgress}
+          onPlay={() => run(loop.play())}
+          onStop={loop.stop}
+          onBars={setCustomBars}
+          onTight={setIsTight}
+          onSelect={setSelectedStep}
+          onSteps={changeSteps}
+          onReset={() => changeSteps(null)}
+        />
+      )}
 
       {chop && waveform && (
         <section
@@ -485,11 +607,27 @@ function ChopView() {
               type="button"
               className="btn btn-primary btn-sm"
               disabled={!canApply}
-              onClick={handleApply}
+              onClick={() => handleApply(false)}
             >
               Put {placed.length} {placed.length === 1 ? 'chop' : 'chops'} on group{' '}
               {group.toUpperCase()}
             </button>
+            {target && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                title={
+                  target.isNew
+                    ? `Scene ${target.scene} then plays the new pattern. The old one is kept.`
+                    : `Pattern ${group.toUpperCase()}${target.index} is still empty.`
+                }
+                disabled={!canApply}
+                onClick={() => handleApply(true)}
+              >
+                Pads and {target.isNew ? 'new ' : ''}pattern {group.toUpperCase()}
+                {target.index}
+              </button>
+            )}
             {!canEdit && !savingStatus && (
               <span className="opacity-70">
                 {session

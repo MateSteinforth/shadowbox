@@ -27,8 +27,8 @@ export function useAppState() {
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
 
   const isSending = !!useAtomValue(sendStatusAtom);
-  const isLoading = isLoadingProject || (isRefetching && !isSending);
   const isWorkspace = useAtomValue(workspaceOpenAtom);
+  const isLoading = isLoadingProject || (isRefetching && !isSending && !isWorkspace);
   const noDevice = !device && !isWorkspace;
   const hasBackupFile = !!droppedBackupFile;
 

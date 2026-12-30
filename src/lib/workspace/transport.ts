@@ -4,6 +4,7 @@ import {
   patternSelectionAtom,
   playbackSourceAtom,
 } from '~/atoms/editor';
+import { isRecordingAtom, recordClickAtom } from '~/atoms/timing';
 import { GROUPS } from '~/lib/constants';
 import { EditorDoc, getPad, getScenes, getTicksPerBar, hasPattern } from '~/lib/editor/doc';
 import { decodePad } from '~/lib/editor/pads';
@@ -12,7 +13,16 @@ import { getCachedNotes, locatePlayback, PlaybackSource } from '~/lib/editor/pla
 import { FADER_DEFAULT, getFader } from '~/lib/editor/projectSettings';
 import { store } from '~/lib/store';
 import { Group } from '~/types/types';
-import { getAudioContext, playPad, prepareSound, startAudio, stopAllVoices } from './player';
+import {
+  getAudioContext,
+  playClick,
+  playPad,
+  prepareSound,
+  startAudio,
+  stopAllVoices,
+  toHeardTime,
+} from './player';
+import { createTake, Hit } from './recorder';
 
 const TICK_MS = 25;
 const LOOKAHEAD_SECONDS = 0.15;
@@ -49,7 +59,7 @@ export function lightPad(group: Group, pad: number) {
   );
 }
 
-function followSelection(doc: EditorDoc): PlaybackSource {
+export function getPreviewSource(doc: EditorDoc): PlaybackSource {
   const { group, index, scene } = store.get(patternSelectionAtom);
   const scenes = getScenes(doc);
   const isUsedBy = (number: number) => scenes[number - 1]?.patterns[group] === index;
@@ -61,7 +71,7 @@ function followSelection(doc: EditorDoc): PlaybackSource {
 }
 
 function updateSource(doc: EditorDoc, isSong: boolean) {
-  const source: PlaybackSource = isSong ? { type: 'song' } : followSelection(doc);
+  const source: PlaybackSource = isSong ? { type: 'song' } : getPreviewSource(doc);
   const current = store.get(playbackSourceAtom);
   if (JSON.stringify(source) !== JSON.stringify(current)) {
     store.set(playbackSourceAtom, source);
@@ -100,17 +110,65 @@ function collectNotes(doc: EditorDoc, source: PlaybackSource, from: number, to: 
   return found.sort((a, b) => a.tick - b.tick);
 }
 
+type HitRecorder = (hit: Hit, eventTime: number) => (eventTime: number | null) => void;
+
+let recordActiveHit: HitRecorder | null = null;
+
+export function recordHit(hit: Hit, eventTime: number) {
+  return recordActiveHit?.(hit, eventTime) ?? null;
+}
+
 export function createPreviewTransport(initialBpm: number, isSong: boolean) {
   let bpm = initialBpm;
   let timer: ReturnType<typeof setInterval> | null = null;
   let anchorTime = 0;
   let anchorTick = 0;
   let scheduledTo = 0;
+  let take: ReturnType<typeof createTake> | null = null;
   const lights = new Set<ReturnType<typeof setTimeout>>();
 
   const getTicksPerSecond = () => (bpm * TICKS_PER_QUARTER) / 60;
   const getTickAt = (time: number) => anchorTick + (time - anchorTime) * getTicksPerSecond();
   const getTimeAt = (tick: number) => anchorTime + (tick - anchorTick) / getTicksPerSecond();
+
+  const getHeardTick = (eventTime: number) => getTickAt(toHeardTime(eventTime));
+
+  const finishTake = () => {
+    take?.finish(getTickAt(getAudioContext().currentTime));
+    take = null;
+  };
+
+  const handleHit: HitRecorder = (hit, eventTime) => {
+    const doc = store.get(editorSessionAtom)?.doc;
+    if (!doc || !store.get(isRecordingAtom)) {
+      return () => {};
+    }
+    take ??= createTake();
+    const current = take;
+    const entry = current.press(doc, updateSource(doc, isSong), hit, getHeardTick(eventTime));
+    return (releaseTime) => {
+      if (entry) {
+        current.release(entry, releaseTime === null ? null : getHeardTick(releaseTime));
+        current.flush(scheduledTo);
+      }
+    };
+  };
+
+  const scheduleClicks = (doc: EditorDoc, source: PlaybackSource, from: number, to: number) => {
+    const first = locatePlayback(doc, source, Math.max(0, from));
+    if (!first) {
+      return;
+    }
+    const { timeSignature } = first.scene;
+    const beat = (TICKS_PER_QUARTER * 4) / timeSignature.denominator;
+    const bar = getTicksPerBar(timeSignature);
+    const offset = from < 0 ? 0 : from - first.tick;
+    for (let at = offset + Math.ceil((from - offset) / beat) * beat; at < to; at += beat) {
+      if (at < 0 || (store.get(isRecordingAtom) && store.get(recordClickAtom))) {
+        playClick(getTimeAt(at), (at - offset) % bar === 0);
+      }
+    }
+  };
 
   const tick = () => {
     const doc = store.get(editorSessionAtom)?.doc;
@@ -127,8 +185,16 @@ export function createPreviewTransport(initialBpm: number, isSong: boolean) {
       return;
     }
     scheduledTo = to;
+    if (take) {
+      if (store.get(isRecordingAtom)) {
+        take.flush(from);
+      } else {
+        finishTake();
+      }
+    }
+    scheduleClicks(doc, source, from, to);
 
-    for (const { tick: noteTick, note } of collectNotes(doc, source, from, to)) {
+    for (const { tick: noteTick, note } of collectNotes(doc, source, Math.max(0, from), to)) {
       const raw = getPad(doc, note.group, note.pad);
       if (!raw || decodePad(raw).soundId === 0) {
         continue;
@@ -168,11 +234,12 @@ export function createPreviewTransport(initialBpm: number, isSong: boolean) {
       anchorTime = time;
       anchorTick = position;
     },
-    start: () => {
+    start: (countInTicks = 0) => {
       stopAllVoices();
+      recordActiveHit = handleHit;
       anchorTime = getAudioContext().currentTime + START_DELAY_SECONDS;
-      anchorTick = 0;
-      scheduledTo = 0;
+      anchorTick = -countInTicks;
+      scheduledTo = -countInTicks;
       timer = setInterval(tick, TICK_MS);
       document.addEventListener('visibilitychange', tick);
       tick();
@@ -183,7 +250,20 @@ export function createPreviewTransport(initialBpm: number, isSong: boolean) {
       }
       return Math.max(0, getTickAt(getAudioContext().currentTime));
     },
+    getNextBarTime: () => {
+      const doc = store.get(editorSessionAtom)?.doc;
+      const now = getTickAt(getAudioContext().currentTime + START_DELAY_SECONDS);
+      const at = doc && locatePlayback(doc, updateSource(doc, isSong), Math.max(0, now));
+      const bar = at ? getTicksPerBar(at.scene.timeSignature) : TICKS_PER_QUARTER * 4;
+      const offset = at ? Math.max(0, now) - at.tick : 0;
+      return getTimeAt(offset + Math.ceil((now - offset) / bar) * bar);
+    },
     dispose: () => {
+      finishTake();
+      if (recordActiveHit === handleHit) {
+        recordActiveHit = null;
+      }
+      store.set(isRecordingAtom, false);
       if (timer !== null) {
         clearInterval(timer);
         document.removeEventListener('visibilitychange', tick);

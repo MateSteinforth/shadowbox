@@ -4,6 +4,7 @@ import { deviceBusyAtom, padSelectionAtom } from '~/atoms/editor';
 import useActiveProject from '~/hooks/useActiveProject';
 import useEditor from '~/hooks/useEditor';
 import useFollowDevice from '~/hooks/useFollowDevice';
+import useMidiKeyboard from '~/hooks/useMidiKeyboard';
 import usePadDrop from '~/hooks/usePadDrop';
 import usePadTiles, { UNKNOWN_TILES } from '~/hooks/usePadTiles';
 import usePreviewPad from '~/hooks/usePreviewPad';
@@ -18,13 +19,13 @@ import {
   sendNoteOn,
 } from '~/lib/midi/live';
 import { getPadDisplayName } from '~/lib/utils';
-import { getAudioContext, Voice } from '~/lib/workspace/player';
 import DeviceProjectNotice from '../pads/DeviceProjectNotice';
 import PadsLayout from '../pads/PadsLayout';
 import SettingSlider from '../pads/SettingSlider';
 import EffectPad from './EffectPad';
 import { PAD_KEYS } from './keyMap';
 import PianoKeys from './PianoKeys';
+import RecordSettings from './RecordSettings';
 
 const PREVIEW_PAD_OFFSET = 1_000;
 
@@ -45,22 +46,22 @@ function PlayView() {
 
   const { isAvailable, isOtherActive } = useActiveProject();
   const { isWorkspace, play } = usePreviewPad();
-  const voicesRef = useRef<Map<number, Promise<Voice | null>>>(new Map());
+  const voicesRef = useRef<Map<number, ReturnType<typeof play>>>(new Map());
   const disabled = !(isWorkspace ? doc : isAvailable) || !!deviceBusy;
   const getHeldNote = (pad: number) =>
     getPadNote(group, pad) + (isWorkspace ? PREVIEW_PAD_OFFSET : 0);
 
-  const startNote = (note: number) => {
+  const startNote = (note: number, noteVelocity = velocity) => {
     if (!isWorkspace) {
-      sendNoteOn(note, velocity);
+      sendNoteOn(note, noteVelocity);
       return;
     }
     const position = getPadFromNote(note - PREVIEW_PAD_OFFSET);
     voicesRef.current.set(
       note,
       position
-        ? play(position.group, position.pad, velocity)
-        : play(group, keysPad, velocity, note),
+        ? play(position.group, position.pad, noteVelocity)
+        : play(group, keysPad, noteVelocity, note),
     );
   };
 
@@ -69,7 +70,7 @@ function PlayView() {
       sendNoteOff(note);
       return;
     }
-    voicesRef.current.get(note)?.then((voice) => voice?.release(getAudioContext().currentTime));
+    voicesRef.current.get(note)?.release();
     voicesRef.current.delete(note);
   };
   useFollowDevice();
@@ -79,14 +80,14 @@ function PlayView() {
     setHeld(new Set([...next.values()].flat()));
   };
 
-  const press = (source: string, notes: number[]) => {
+  const press = (source: string, notes: number[], noteVelocity = velocity) => {
     if (disabled || heldRef.current.has(source)) {
       return;
     }
     const sounding = new Set([...heldRef.current.values()].flat());
     for (const note of notes) {
       if (!sounding.has(note)) {
-        startNote(note);
+        startNote(note, noteVelocity);
       }
     }
     updateHeld(new Map(heldRef.current).set(source, notes));
@@ -121,6 +122,18 @@ function PlayView() {
     press(`pad-${note}`, [note]);
   };
   const releasePad = (note: number) => release(`pad-${note}`);
+
+  useMidiKeyboard({
+    isEnabled: isWorkspace,
+    onPress: ({ note, velocity: noteVelocity, isDevice, source }) => {
+      if (isDevice) {
+        press(source, [note + PREVIEW_PAD_OFFSET], noteVelocity);
+      } else {
+        press(source, [note], noteVelocity);
+      }
+    },
+    onRelease: release,
+  });
 
   useEffect(
     () => () => {
@@ -284,6 +297,7 @@ function PlayView() {
         </p>
       )}
       <DeviceProjectNotice />
+      {isWorkspace && <RecordSettings group={group} />}
       {!isWorkspace && (
         <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3 md:p-4">
           <h2 className="font-semibold">Live effect</h2>

@@ -34,7 +34,7 @@ function usePadAudition() {
   const playOnDevice = (group: Group, pad: number) => {
     stop();
     if (preview.isWorkspace) {
-      preview.play(group, pad, VELOCITY);
+      preview.play(group, pad, VELOCITY, undefined, true);
       return true;
     }
     const raw = doc ? getPad(doc, group, pad) : null;

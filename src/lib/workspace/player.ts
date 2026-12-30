@@ -101,6 +101,28 @@ export function getAudioContext() {
   return getOutput().context;
 }
 
+export function toHeardTime(eventTime: number) {
+  const audio = getAudioContext();
+  const { contextTime, performanceTime } = audio.getOutputTimestamp();
+  if (!contextTime || !performanceTime) {
+    return audio.currentTime - (audio.outputLatency || 0);
+  }
+  return contextTime + (eventTime - performanceTime) / 1000;
+}
+
+export function playClick(at: number, isAccent: boolean) {
+  const { context: audio, output: master } = getOutput();
+  const time = Math.max(audio.currentTime, at);
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  oscillator.frequency.value = isAccent ? 1_760 : 1_174;
+  gain.gain.setValueAtTime(isAccent ? 0.5 : 0.3, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+  oscillator.connect(gain).connect(master);
+  oscillator.start(time);
+  oscillator.stop(time + 0.06);
+}
+
 export async function startAudio() {
   await getAudioContext().resume();
 }

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
@@ -9,16 +10,19 @@ import {
   switchingProjectAtom,
   transportAtom,
 } from '~/atoms/editor';
+import { countInAtom, isRecordingAtom } from '~/atoms/timing';
 import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
 import { holdDevice } from '~/lib/editor/deviceLock';
+import { getTicksPerBar } from '~/lib/editor/doc';
+import { locatePlayback } from '~/lib/editor/playback';
 import { clampBpm, getBpm, MIN_BPM, setBpm } from '~/lib/editor/projectSettings';
 import { createTransport, Transport, watchNotes } from '~/lib/midi/live';
 import { PATHS } from '~/lib/paths';
 import { showToast } from '~/lib/toast';
-import { createPreviewTransport } from '~/lib/workspace/transport';
+import { createPreviewTransport, getPreviewSource } from '~/lib/workspace/transport';
 import TempoField from './TempoField';
 
 const DEFAULT_BPM = 120;
@@ -43,6 +47,8 @@ function TransportBar() {
   const [customBpm, setCustomBpm] = useState<number | null>(null);
   const [playingTransport, setPlayingTransport] = useAtom(transportAtom);
   const isPlaying = !!playingTransport;
+  const [isRecording, setIsRecording] = useAtom(isRecordingAtom);
+  const hasCountIn = useAtomValue(countInAtom);
   const sendStatus = useAtomValue(sendStatusAtom);
   const isSwitching = useAtomValue(switchingProjectAtom);
   const [isStarting, setIsStarting] = useState(false);
@@ -65,6 +71,7 @@ function TransportBar() {
     const settleMs = transportRef.current?.dispose() ?? 0;
     transportRef.current = null;
     setPlayingTransport(null);
+    setIsRecording(false);
     setIsStarting(false);
     const release = releaseRef.current;
     if (release && releaseTimerRef.current === null) {
@@ -139,7 +146,7 @@ function TransportBar() {
   const changeBpmRef = useRef(changeBpm);
   changeBpmRef.current = changeBpm;
 
-  const start = async () => {
+  const start = async (countInTicks = 0) => {
     startCountRef.current += 1;
     const count = startCountRef.current;
     if (releaseTimerRef.current !== null) {
@@ -156,7 +163,7 @@ function TransportBar() {
         }
         preview.setBpm(bpmRef.current);
         transportRef.current = preview;
-        preview.start();
+        preview.start(countInTicks);
         setPlayingTransport(preview);
         setIsStarting(false);
         return;
@@ -187,6 +194,19 @@ function TransportBar() {
       return;
     }
     start();
+  };
+
+  const toggleRecording = () => {
+    if (isRecording) {
+      setIsRecording(false);
+      return;
+    }
+    setIsRecording(true);
+    if (isPlaying || !doc) {
+      return;
+    }
+    const scene = locatePlayback(doc, getPreviewSource(doc), 0)?.scene;
+    start(hasCountIn && scene ? getTicksPerBar(scene.timeSignature) : 0);
   };
 
   const handleTap = () => {
@@ -233,6 +253,19 @@ function TransportBar() {
           <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
         )}
       </button>
+      {isWorkspace && canEdit && (
+        <button
+          type="button"
+          className={clsx('btn btn-sm btn-square', isRecording ? 'btn-error' : 'text-error')}
+          aria-label="Record"
+          aria-pressed={isRecording}
+          title="Record what you play into the open pattern"
+          disabled={disabled || isStarting}
+          onClick={toggleRecording}
+        >
+          <Icon name="record" className="size-4 fill-current" />
+        </button>
+      )}
       <TempoField
         value={bpm}
         disabled={isSaving || isExportBusy || (!device && !canEdit)}

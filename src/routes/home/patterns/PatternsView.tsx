@@ -27,21 +27,15 @@ import {
   setPatternBars,
   updateNotes,
 } from '~/lib/editor/patterns';
+import { GRID_OPTIONS } from '~/lib/editor/timing';
 import { noteNumberToName } from '~/lib/parsers';
 import { showToast } from '~/lib/toast';
 import { getPadDisplayName } from '~/lib/utils';
 import { Group } from '~/types/types';
 import GroupTabs from '../GroupTabs';
 import NoteGrid, { GridRow, NoteDrag } from './NoteGrid';
+import TimingTools from './TimingTools';
 
-const GRID_OPTIONS = [
-  { label: '1/4', ticks: 96 },
-  { label: '1/8', ticks: 48 },
-  { label: '1/16', ticks: 24 },
-  { label: '1/32', ticks: 12 },
-  { label: '1/8 triplet', ticks: 32 },
-  { label: '1/16 triplet', ticks: 16 },
-];
 const ZOOM_LEVELS = [0.35, 0.6, 1, 1.6, 2.5, 4];
 const DEFAULT_ZOOM = 2;
 const HIGHEST_KEY = 96;
@@ -432,17 +426,6 @@ function PatternsView() {
             <button
               type="button"
               className="btn btn-sm"
-              onClick={() =>
-                changeSelected((note) => ({
-                  tick: (Math.round(note.tick / gridTicks) * gridTicks) % limits.length,
-                }))
-              }
-            >
-              Quantize
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
               title="Put a copy right after the selection"
               disabled={nextCopies.length === 0}
               onClick={() => duplicateNotes(nextCopies)}
@@ -475,6 +458,18 @@ function PatternsView() {
           <span className="opacity-70">Recorded fader moves are kept as they are.</span>
         )}
       </div>
+
+      {canEdit && pattern && (
+        <TimingTools
+          key={name}
+          pattern={pattern}
+          selected={selected}
+          noteCount={selectedNotes.length || notes.length}
+          gridTicks={gridTicks}
+          limits={limits}
+          onChange={(next) => updatePattern(() => next)}
+        />
+      )}
     </div>
   );
 }

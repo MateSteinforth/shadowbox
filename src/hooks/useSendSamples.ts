@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai';
 import { assignedSoundsAtom, autoSendAtom, savingStatusAtom } from '~/atoms/editor';
 import { workspaceOpenAtom } from '~/atoms/workspace';
+import { EditorDoc } from '~/lib/editor/doc';
 import {
   cleanName,
   encodePcm,
@@ -44,6 +45,7 @@ function useSendSamples() {
     soundsByPad: Map<number, Sound>,
     getChange = (sound: Sound, _pad: number): Partial<PadSettings> =>
       getAssignmentChange(sound.id, sound.meta, getFrameCount(sound)),
+    finish = (doc: EditorDoc) => doc,
   ) => {
     const sounds = [...soundsByPad.values()];
     setAssignedSounds((current) => ({
@@ -58,7 +60,7 @@ function useSendSamples() {
           pads[name] = patchPad(pads[name], getChange(sound, index));
         }
       }
-      return { ...current, pads };
+      return finish({ ...current, pads });
     });
   };
 

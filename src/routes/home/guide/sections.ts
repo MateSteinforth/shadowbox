@@ -25,13 +25,13 @@ export const APP_SECTIONS: AppSection[] = [
     path: PATHS.PLAY,
     icon: 'pads',
     title: 'Pads: Play',
-    text: 'Play the connected device, or a preview of your workspace, from the screen or your keyboard, with chords and the live effect. Start, stop and tempo are in the bar at the top of every page.',
+    text: 'Play the connected device, or a preview of your workspace, from the screen or your keyboard, with chords and the live effect. In a workspace you can also record into the open pattern, with count-in, click and quantize. Start, stop and tempo are in the bar at the top of every page.',
   },
   {
     path: PATHS.CHOP,
     icon: 'pads',
     title: 'Pads: Chop',
-    text: 'Cut a loop from the device or your computer at its hits or into equal parts, move the cuts, and put the parts on up to 12 pads that cut each other off.',
+    text: 'Cut a loop from the device or your computer at its hits or into equal parts, move the cuts, hear them loop at the tempo of your project, change their order, and put them on up to 12 pads, with a pattern that plays them if you want.',
   },
   {
     path: PATHS.KITS,
@@ -55,7 +55,7 @@ export const APP_SECTIONS: AppSection[] = [
     path: PATHS.PATTERNS,
     icon: 'patterns',
     title: 'Patterns',
-    text: 'Add, move, copy and delete notes, and change their velocity, pitch and length.',
+    text: 'Add, move, copy and delete notes, and change their velocity, pitch and length. Quantize selected notes or all of them (press Q) with any strength and swing, or let Humanize, Vary and Fill suggest something new.',
   },
   {
     path: PATHS.MIXER,

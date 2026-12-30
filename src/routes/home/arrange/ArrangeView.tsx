@@ -1,5 +1,7 @@
 import clsx from 'clsx';
+import { useAtomValue } from 'jotai';
 import { useState } from 'preact/hooks';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import Icon from '~/components/Icon';
 import useCustomSceneNames from '~/hooks/useCustomSceneNames';
 import useEditor from '~/hooks/useEditor';
@@ -44,6 +46,7 @@ function formatDuration(seconds: number) {
 
 function ArrangeView() {
   const { session, doc, canEdit, apply } = useEditor();
+  const isWorkspace = useAtomValue(workspaceOpenAtom);
   const [cell, setCell] = useState<Cell>({ scene: 1, group: 'a' });
   const openPattern = useOpenPattern();
   const playing = usePlayingSection();
@@ -143,7 +146,7 @@ function ArrangeView() {
       <SongStrip
         song={song}
         scenes={songScenes}
-        summary={`${song.length} ${song.length === 1 ? 'part' : 'parts'}, ${formatDuration((songTicks / 96) * (60 / bpm))} at ${bpm} BPM. Turn on song mode on the device to play it.`}
+        summary={`${song.length} ${song.length === 1 ? 'part' : 'parts'}, ${formatDuration((songTicks / 96) * (60 / bpm))} at ${bpm} BPM.${isWorkspace ? '' : ' Turn on song mode on the device to play it.'}`}
         disabled={!canEdit}
         playingIndex={playing?.songIndex ?? null}
         onChange={(next) => updateScenes((data) => setSong(data, next))}

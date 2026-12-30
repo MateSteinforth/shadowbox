@@ -31,11 +31,11 @@ function ToastItem({ toast, onRemove }: { toast: ToastMessage; onRemove: (id: st
     <div
       ref={toastRef}
       popover
-      className="fixed inset-auto left-1/2 top-16 m-0 w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 bg-transparent"
+      className="fixed inset-auto left-1/2 max-md:bottom-18 md:top-16 m-0 w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 bg-transparent"
     >
       <div
         className={clsx(
-          'alert flex items-center gap-4 shadow-lg',
+          'alert flex items-center gap-4 border border-line',
           toast.severity === 'error' ? 'alert-error' : 'alert-success',
         )}
       >

@@ -16,12 +16,12 @@ Edit the projects on a connected EP-133, or work without the device in a workspa
 - **Transport:** start and stop the project and set or tap the tempo from every page. A line shows the playing position in patterns, scenes and the song
 - **Pads:** the pad and group you press on the device light up and are selected here, and choosing a group here selects it on the device. Tapping a pad plays it on the device, or in the browser while its changes are not sent yet
   - **Edit:** drop audio files onto pads, trim samples on the waveform and listen to the result, change samples, volume, pan, pitch, envelope, play mode and time stretch, and choose which pads mute each other
-  - **Play:** play the pads or a keyboard over USB, play whole chords with one key, and move the effect X/Y live
-  - **Chop:** cut a sample from the device or your computer at its hits, in equal parts or by hand, and spread it over up to 12 pads with a mute group. The sample is stored only once
+  - **Play:** play the pads or a keyboard over USB, play whole chords with one key, and move the effect X/Y live. In a workspace, record what you play on the pads, the keys or a MIDI keyboard into the open pattern, with count-in, click and quantize
+  - **Chop:** cut a sample from the device or your computer at its hits, in equal parts or by hand, and spread it over up to 12 pads with a mute group. The sample is stored only once. Hear the chops loop at the project tempo, quantize, shuffle, reverse, repeat or replace them, and write the result as a pattern
   - **Kits:** drop your own audio files onto 12 pads, trim them, slice a loop across the pads at its hits or in equal parts, normalize, tune all samples to the same root note, and send them to the sample slots and pads of a group
   - **Samples:** upload any number of audio files to numbered slots, drag samples from the device or your computer onto pads, listen to, download and delete them, and find the ones no project uses
 - **Song:** arrange scenes in song order, change which pattern each group plays, duplicate and delete scenes
-- **Patterns:** add and delete notes with a click, move, resize and duplicate them alone or as a selection, change velocity, pitch and length, with a piano roll per pad
+- **Patterns:** add and delete notes with a click, move, resize and duplicate them alone or as a selection, change velocity, pitch and length, with a piano roll per pad. Quantize a selection or everything with adjustable strength and swing, humanize, vary and add fills
 - **Mixer:** channel strips with 12 fader settings per group, master effect, compressor and sidechain
 - **Export:** see [below](#export)
 - **Workspace:** nine projects and their samples in the browser, without a device. Start empty, open a `.pak` file or copy everything from the EP-133, edit and preview, then send the projects you choose. The preview has no effects

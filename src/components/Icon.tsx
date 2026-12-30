@@ -25,6 +25,7 @@ const PATHS = {
   edit: 'M4 20h4L19 9l-4-4L4 16z',
   play: 'M7 5l12 7-12 7z',
   stop: 'M7 7h10v10H7z',
+  record: 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
   file: 'M6 3h8l4 4v14H6zM14 3v5h5',
 } as const;
 

@@ -4,8 +4,8 @@ import { workspaceOpenAtom } from '~/atoms/workspace';
 import { getPad } from '~/lib/editor/doc';
 import { decodePad } from '~/lib/editor/pads';
 import { getBpm } from '~/lib/editor/projectSettings';
-import { playPad, prepareSound, startAudio } from '~/lib/workspace/player';
-import { getGroupLevel, prepareDoc } from '~/lib/workspace/transport';
+import { getAudioContext, playPad, prepareSound, startAudio } from '~/lib/workspace/player';
+import { getGroupLevel, prepareDoc, recordHit } from '~/lib/workspace/transport';
 import { Group } from '~/types/types';
 import useEditor from './useEditor';
 
@@ -21,14 +21,21 @@ function usePreviewPad() {
     }
   }, [isWorkspace, session?.projectId]);
 
-  const play = async (group: Group, pad: number, velocity: number, note?: number) => {
+  const play = (group: Group, pad: number, velocity: number, note?: number, isTap = false) => {
     const raw = doc ? getPad(doc, group, pad) : null;
     if (!isWorkspace || !doc || !raw) {
       return null;
     }
+    const settings = decodePad(raw);
+    const finishHit = recordHit(
+      { group, pad, note: note ?? (settings.rootNote || 60), velocity },
+      performance.now(),
+    );
+    if (isTap) {
+      finishHit?.(null);
+    }
     startAudio();
-    await prepareSound(decodePad(raw).soundId);
-    return playPad({
+    const request = {
       group,
       pad,
       raw,
@@ -36,7 +43,14 @@ function usePreviewPad() {
       velocity,
       level: getGroupLevel(doc, group),
       bpm: doc.settings ? getBpm(doc.settings) : DEFAULT_BPM,
-    });
+    };
+    const voice = prepareSound(settings.soundId).then(() => playPad(request));
+    return {
+      release: () => {
+        finishHit?.(performance.now());
+        voice.then((playing) => playing?.release(getAudioContext().currentTime));
+      },
+    };
   };
 
   return { isWorkspace, play };

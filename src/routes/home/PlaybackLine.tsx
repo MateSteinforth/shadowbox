@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef } from 'preact/hooks';
 import { editorSessionAtom, playbackSourceAtom, transportAtom } from '~/atoms/editor';
+import { workspaceOpenAtom } from '~/atoms/workspace';
 import { locatePlayback } from '~/lib/editor/playback';
 import { store } from '~/lib/store';
 
@@ -28,7 +29,13 @@ function PlaybackLine({
       const ticks = transport.getTicks();
       if (line && session) {
         const position =
-          source && ticks !== null ? locatePlayback(session.base.doc, source, ticks) : null;
+          source && ticks !== null
+            ? locatePlayback(
+                store.get(workspaceOpenAtom) ? session.doc : session.base.doc,
+                source,
+                ticks,
+              )
+            : null;
         const left = ticks === null ? null : getLeftRef.current(position, ticks);
         line.hidden = left === null;
         line.style.left = left ?? '0';
