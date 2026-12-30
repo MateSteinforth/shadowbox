@@ -14,6 +14,7 @@ import useDroppedFile from '~/hooks/useDroppedFile';
 import useEditor from '~/hooks/useEditor';
 import useEditorSession from '~/hooks/useEditorSession';
 import useKitStorage from '~/hooks/useKitStorage';
+import useOpenDeviceProject from '~/hooks/useOpenDeviceProject';
 import { usePageMeta } from '~/hooks/usePageMeta';
 import usePlaybackDetection from '~/hooks/usePlaybackDetection';
 import useProjectOnDevice from '~/hooks/useProjectOnDevice';
@@ -48,6 +49,7 @@ function Home() {
   const [hasOpenedExport, setHasOpenedExport] = useState(isExport);
 
   useStarterWorkspace();
+  useOpenDeviceProject();
   useEditorSession();
   useKitStorage();
   useDeviceCursor();
