@@ -35,7 +35,7 @@ function Inspirations() {
   return (
     <section>
       <h2 className="mb-2 font-semibold">Inspiration and thanks</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {INSPIRATIONS.map(({ name, url, text }) => (
           <li key={url} className="rounded-field border border-line bg-base-100 px-3 py-2 text-sm">
             <a className="link font-medium" href={url} target="_blank" rel="noopener noreferrer">

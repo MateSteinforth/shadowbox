@@ -25,7 +25,7 @@ export const FAQ = [
   },
   {
     question: `Does it work without internet?`,
-    answer: `<p>Yes. After the first visit Shadowbox is stored in your browser, and the Start page shows "Available offline". Editing, exporting and connecting your device then work without internet.</p><p>In Chrome and Edge you can also press "Install app" on the Start page to get its own window and icon. If you do not see the button, look for "Install" in the browser menu, or the app is installed already.</p><p>When you are online and there is a new version, a bar at the top lets you choose when to update.</p>`,
+    answer: `<p>Yes. After the first visit Shadowbox is stored in your browser, and the Start page shows "Works offline". Editing, exporting and connecting your device then work without internet.</p><p>In Chrome and Edge you can also press "Install app" on the Start page to get its own window and icon. If you do not see the button, look for "Install" in the browser menu, or the app is installed already.</p><p>When you are online and there is a new version, a bar at the top lets you choose when to update.</p>`,
   },
   {
     question: `Why does a sample or change wait while the device is playing?`,

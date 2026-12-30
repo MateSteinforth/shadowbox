@@ -9,13 +9,17 @@ function AboutView() {
   const openFeedback = useSetAtom(feedbackDialogAtom);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <AnimatedLogo className="size-40" />
-      <h1 className="text-xl font-semibold">Shadowbox</h1>
-      <p>
-        Edit, play, back up and export projects of the EP-133 in your browser. Made by Mate
-        Steinforth with Claude.
-      </p>
+    <div className="mx-auto flex max-w-4xl flex-col gap-3">
+      <div className="flex items-center gap-4">
+        <AnimatedLogo className="size-32" />
+        <div>
+          <h1 className="text-xl font-semibold">Shadowbox</h1>
+          <p>
+            Edit, play, back up and export projects of the EP-133 in your browser. Made by Mate
+            Steinforth with Claude.
+          </p>
+        </div>
+      </div>
       <p>
         This project is not affiliated with or officially authorized by Teenage Engineering. It is
         free software under the{' '}

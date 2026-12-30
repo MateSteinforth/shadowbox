@@ -4,6 +4,8 @@
 
 Edit, play and back up your EP-133 projects in the browser, with or without the device, and export them to your DAW.
 
+**Works offline.** Open it once and you need no internet, also with your EP-133 connected. You can [install it](#offline) like an app on Windows, macOS, Linux and Android.
+
 ![Pad editor](./public/shadowbox.png)
 
 **This project is not affiliated with or officially authorized by Teenage Engineering.**

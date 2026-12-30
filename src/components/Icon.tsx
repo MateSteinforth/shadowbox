@@ -18,6 +18,7 @@ const PATHS = {
   reload: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
+  close: 'M6 6l12 12M18 6L6 18',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   left: 'M15 5l-7 7 7 7',

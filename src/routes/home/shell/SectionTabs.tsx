@@ -6,7 +6,7 @@ function SectionTabs({ view, activePath }: { view: AppView; activePath: string }
   const active = view.sections.find(({ path }) => path === activePath);
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       <nav className="join" aria-label={`${view.label} sections`}>
         {view.sections.map(({ path, label }) => (
           <Link

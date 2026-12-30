@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
 import { useRef } from 'preact/hooks';
 import { deviceBusyAtom, transportAtom } from '~/atoms/editor';
@@ -10,7 +11,7 @@ import { SKU_EP133 } from '~/lib/constants';
 import { readFullBackup } from '~/lib/editor/fullBackup';
 import { showToast } from '~/lib/toast';
 
-function WorkspaceStart() {
+function WorkspaceStart({ isWide = false }: { isWide?: boolean }) {
   const { device } = useDevice();
   const { overview, open, create, confirmReplace } = useWorkspace();
   const deviceBusy = useAtomValue(deviceBusyAtom);
@@ -46,15 +47,22 @@ function WorkspaceStart() {
   };
 
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <h2 className="font-semibold">
-        {device ? 'Work without touching the device' : 'Work without a device'}
-      </h2>
-      <p className="text-balance text-sm opacity-70">
-        A workspace is nine projects with samples in this browser. Edit, chop, preview and export
-        there, and send it to an EP-133 when you want.
-      </p>
-      <div className="flex flex-wrap justify-center gap-2">
+    <div
+      className={clsx(
+        'flex flex-col items-center gap-3 text-center',
+        isWide && 'lg:flex-row lg:gap-6 lg:text-left',
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 className="font-semibold">
+          {device ? 'Work without touching the device' : 'Work without a device'}
+        </h2>
+        <p className={clsx('text-sm opacity-70', !isWide && 'text-balance')}>
+          A workspace is nine projects with samples in this browser. Edit, chop, preview and export
+          there, and send it to an EP-133 when you want.
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-wrap justify-center gap-2">
         {overview && (
           <button
             type="button"

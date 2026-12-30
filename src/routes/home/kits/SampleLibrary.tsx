@@ -181,7 +181,7 @@ function SampleLibrary({
         isOver && 'outline-2 outline-offset-4 outline-primary',
       )}
     >
-      <div className="z-2 flex flex-wrap items-center gap-x-3 gap-y-2 bg-base-200 lg:sticky lg:top-0 lg:py-1">
+      <div className="z-2 flex flex-wrap items-center gap-x-3 gap-y-2 bg-base-200">
         <input
           type="search"
           className="input input-sm min-w-0 flex-1 max-sm:basis-full"
@@ -247,7 +247,7 @@ function SampleLibrary({
         </p>
       )}
       {error && <p className="text-sm text-error">{error}</p>}
-      <ul className="card divide-y divide-base-300 border border-line bg-base-100">
+      <ul className="card divide-y divide-base-300 border border-line bg-base-100 lg:block lg:max-h-[max(20rem,calc(100dvh-12.75rem))] lg:overflow-y-auto">
         {visible.map((node) => {
           const id = getSoundIdFromNode(node);
           const sound = library[id];

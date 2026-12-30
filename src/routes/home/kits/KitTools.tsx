@@ -40,7 +40,7 @@ function KitTools({
   };
 
   return (
-    <div className="mt-4 flex flex-col gap-2 border-t border-base-300 pt-3">
+    <div className="mt-1 flex flex-col gap-2 border-t border-base-300 pt-3">
       <h2 className="text-sm font-semibold">All samples in the kit</h2>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -56,7 +56,12 @@ function KitTools({
           Normalize all
         </button>
         <div className="join">
-          <button type="button" className="btn btn-sm join-item" onClick={tuneAll}>
+          <button
+            type="button"
+            className="btn btn-sm join-item"
+            title="Finds the note of each sample and moves it to the nearest one you choose. Like tape, this also makes it a bit shorter or longer."
+            onClick={tuneAll}
+          >
             Tune all to
           </button>
           <select
@@ -81,10 +86,7 @@ function KitTools({
           Reset all
         </button>
       </div>
-      <p className="text-sm opacity-70">
-        Tuning finds the note of each sample and moves it to the nearest one you choose. Like tape,
-        this also makes it a bit shorter or longer. Drums without a clear note stay as they are.
-      </p>
+      <p className="text-sm opacity-70">Drums without a clear note stay as they are.</p>
     </div>
   );
 }

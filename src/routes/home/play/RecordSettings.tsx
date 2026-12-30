@@ -55,7 +55,7 @@ function RecordSettings({ group }: { group: Group }) {
   return (
     <section
       className={clsx(
-        'card flex flex-col gap-3 border bg-base-100 p-3 text-sm md:p-4',
+        'card flex flex-col gap-3 border bg-base-100 p-3 text-sm',
         isRecording ? 'border-error ring-1 ring-error' : 'border-line',
       )}
       aria-label="Record"

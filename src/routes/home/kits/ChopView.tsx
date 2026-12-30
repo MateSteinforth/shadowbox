@@ -384,7 +384,7 @@ function ChopView() {
       controls={
         <p className="text-sm opacity-70">
           {placed.length > 0
-            ? 'Preview: tap a pad to hear its chop in the browser.'
+            ? 'Tap a pad or click a part of the waveform to hear it in the browser. Drag a number to move a cut. Double-click to add a cut, or on a number to remove it.'
             : 'The chops show up here before anything changes.'}
         </p>
       }
@@ -393,7 +393,7 @@ function ChopView() {
       <section
         ref={dropRef as any}
         className={clsx(
-          'card gap-3 border bg-base-100 p-3 md:p-4',
+          'card gap-3 border bg-base-100 p-3',
           isOver ? 'border-primary ring-1 ring-primary' : 'border-line',
         )}
         aria-label="Sample to chop"
@@ -423,28 +423,56 @@ function ChopView() {
                     : 'File from your computer'}
                 </p>
               </div>
+              <div className="join">
+                {MODES.map(({ id, label }) => (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={id === chop.mode && !chop.isEdited}
+                    className={clsx(
+                      'btn btn-sm join-item',
+                      id === chop.mode && !chop.isEdited && 'btn-neutral',
+                    )}
+                    onClick={() => updateChop({ mode: id, isEdited: false })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                {chop.mode === 'hits' ? 'Up to' : 'Into'}
+                <select
+                  className="select select-sm w-18"
+                  aria-label="Number of chops"
+                  value={String(chop.count)}
+                  onChange={(event) =>
+                    updateChop({ count: Number(event.currentTarget.value), isEdited: false })
+                  }
+                >
+                  {COUNTS.map((value) => (
+                    <option key={value} value={String(value)}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+                pads
+              </label>
               {chooseButtons}
             </div>
             {waveform && chop.cuts.length > 0 ? (
-              <>
-                <TrimEditor
-                  key={deviceSound ? `device-${deviceSound.id}` : 'file'}
-                  waveform={waveform}
-                  sampleRate={sampleRate}
-                  start={chop.start}
-                  end={chop.end}
-                  disabled={!!savingStatus}
-                  markers={chop.cuts}
-                  playRange={playRange}
-                  onChange={(range) => updateChop(range)}
-                  onMarkersChange={(cuts) => updateChop({ cuts, isEdited: true })}
-                  onPlayed={({ start }) => setPlayed(chop.cuts.indexOf(start))}
-                />
-                <p className="text-sm opacity-70">
-                  Click a part to hear it. Drag a number to move a cut. Double-click to add a cut,
-                  or on a number to remove it.
-                </p>
-              </>
+              <TrimEditor
+                key={deviceSound ? `device-${deviceSound.id}` : 'file'}
+                waveform={waveform}
+                sampleRate={sampleRate}
+                start={chop.start}
+                end={chop.end}
+                disabled={!!savingStatus}
+                markers={chop.cuts}
+                playRange={playRange}
+                onChange={(range) => updateChop(range)}
+                onMarkersChange={(cuts) => updateChop({ cuts, isEdited: true })}
+                onPlayed={({ start }) => setPlayed(chop.cuts.indexOf(start))}
+              />
             ) : error ? (
               <p className="text-sm text-error">The sample could not be loaded: {error.message}</p>
             ) : (
@@ -489,44 +517,10 @@ function ChopView() {
 
       {chop && waveform && (
         <section
-          className="card gap-4 border border-line bg-base-100 p-3 text-sm md:p-4"
+          className="card gap-4 border border-line bg-base-100 p-3 text-sm"
           aria-label="Chops"
         >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <div className="join">
-              {MODES.map(({ id, label }) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={id === chop.mode && !chop.isEdited}
-                  className={clsx(
-                    'btn btn-sm join-item',
-                    id === chop.mode && !chop.isEdited && 'btn-neutral',
-                  )}
-                  onClick={() => updateChop({ mode: id, isEdited: false })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-2">
-              {chop.mode === 'hits' ? 'Up to' : 'Into'}
-              <select
-                className="select select-sm w-18"
-                aria-label="Number of chops"
-                value={String(chop.count)}
-                onChange={(event) =>
-                  updateChop({ count: Number(event.currentTarget.value), isEdited: false })
-                }
-              >
-                {COUNTS.map((value) => (
-                  <option key={value} value={String(value)}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-              pads
-            </label>
             <label className="flex items-center gap-2">
               Start at pad
               <select
@@ -542,8 +536,6 @@ function ChopView() {
                 ))}
               </select>
             </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
@@ -570,37 +562,6 @@ function ChopView() {
                 ))}
               </select>
             </label>
-          </div>
-          <div className="flex flex-col gap-1">
-            {chop.mode === 'hits' && !chop.isEdited && ranges.length < 2 && (
-              <p>No separate hits found. Try equal parts.</p>
-            )}
-            {ranges.length > placed.length && (
-              <p className="text-error">
-                Only {placed.length} of {ranges.length} chops fit after pad{' '}
-                {PAD_DISPLAY_FROM_INDEX[firstPad]}. Start at an earlier pad.
-              </p>
-            )}
-            {replaced > 0 && (
-              <p>
-                Replaces what is on {replaced} {replaced === 1 ? 'pad' : 'pads'} of group{' '}
-                {group.toUpperCase()}. Undo brings it back.
-              </p>
-            )}
-            {otherMutes.length > 0 && (
-              <p>
-                The device has one mute group per project. The chops also cut off{' '}
-                {otherMutes.slice(0, 6).join(', ')}
-                {otherMutes.length > 6 && ` and ${otherMutes.length - 6} more`}.
-              </p>
-            )}
-            {uploadBytes > 0 && (
-              <p className="opacity-70">
-                The part between the red handles is stored once{' '}
-                {isWorkspace ? 'in your workspace' : 'on the device'} ({formatBytes(uploadBytes)}).
-                All chops share it.
-              </p>
-            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -635,6 +596,37 @@ function ChopView() {
                   : 'Choose a project first, or open a workspace on the Start page.'}
               </span>
             )}
+            <div className="flex min-w-64 flex-1 flex-col gap-1">
+              {chop.mode === 'hits' && !chop.isEdited && ranges.length < 2 && (
+                <p>No separate hits found. Try equal parts.</p>
+              )}
+              {ranges.length > placed.length && (
+                <p className="text-error">
+                  Only {placed.length} of {ranges.length} chops fit after pad{' '}
+                  {PAD_DISPLAY_FROM_INDEX[firstPad]}. Start at an earlier pad.
+                </p>
+              )}
+              {replaced > 0 && (
+                <p>
+                  Replaces what is on {replaced} {replaced === 1 ? 'pad' : 'pads'} of group{' '}
+                  {group.toUpperCase()}. Undo brings it back.
+                </p>
+              )}
+              {otherMutes.length > 0 && (
+                <p>
+                  The device has one mute group per project. The chops also cut off{' '}
+                  {otherMutes.slice(0, 6).join(', ')}
+                  {otherMutes.length > 6 && ` and ${otherMutes.length - 6} more`}.
+                </p>
+              )}
+              {uploadBytes > 0 && (
+                <p className="opacity-70">
+                  The part between the red handles is stored once{' '}
+                  {isWorkspace ? 'in your workspace' : 'on the device'} ({formatBytes(uploadBytes)}
+                  ). All chops share it.
+                </p>
+              )}
+            </div>
           </div>
         </section>
       )}

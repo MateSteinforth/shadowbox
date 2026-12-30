@@ -70,10 +70,7 @@ function ChopSequence({
   }, [isPlaying]);
 
   return (
-    <section
-      className="card gap-3 border border-line bg-base-100 p-3 text-sm md:p-4"
-      aria-label="In time"
-    >
+    <section className="card gap-3 border border-line bg-base-100 p-3 text-sm" aria-label="In time">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <button
           type="button"

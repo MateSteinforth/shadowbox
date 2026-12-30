@@ -45,7 +45,7 @@ function PadsLayout({
   };
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start">
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start">
       <section
         className={clsx(
           'card border border-line bg-base-100 p-3',

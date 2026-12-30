@@ -186,7 +186,7 @@ function PadsView() {
         onPress={(pad) => updatePads(group, [pad], { isInMuteGroup: !tiles[pad].isInMuteGroup })}
         controls={muteToggle}
       >
-        <section className="card gap-3 border border-line bg-base-100 p-3 text-sm md:p-4">
+        <section className="card gap-3 border border-line bg-base-100 p-3 text-sm">
           <h2 className="font-semibold">Mute group</h2>
           <p className="opacity-70">
             Tap pads to add or remove them. Pads in the mute group cut each other off, also across
@@ -252,7 +252,7 @@ function PadsView() {
       )}
       {settings ? (
         <>
-          <section className="card border border-line bg-base-100 p-3 md:p-4">
+          <section className="card border border-line bg-base-100 p-3">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <div className="mr-auto min-w-0">
                 <h2 className="font-semibold">{title}</h2>
@@ -320,7 +320,7 @@ function PadsView() {
             )}
           </section>
 
-          <section className="card grid gap-x-8 gap-y-4 border border-line bg-base-100 p-3 md:p-4 xl:grid-cols-2">
+          <section className="card grid gap-x-8 gap-y-4 border border-line bg-base-100 p-3 xl:grid-cols-2">
             <SettingSlider
               label="Volume"
               value={settings.volume}

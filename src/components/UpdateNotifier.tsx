@@ -1,13 +1,14 @@
 import clsx from 'clsx';
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { useState } from 'preact/hooks';
 import { deviceBusyAtom, exportBusyAtom, transportAtom } from '~/atoms/editor';
 import { swUpdateAvailableAtom } from '~/atoms/swUpdate';
+import Icon from '~/components/Icon';
 import useEditor from '~/hooks/useEditor';
 import { updateApp } from '~/lib/appUpdate';
 
 function UpdateNotifier({ className }: { className?: string }) {
-  const updateAvailable = useAtomValue(swUpdateAvailableAtom);
+  const [updateAvailable, setUpdateAvailable] = useAtom(swUpdateAvailableAtom);
   const deviceBusy = useAtomValue(deviceBusyAtom);
   const isExportBusy = useAtomValue(exportBusyAtom);
   const isPlaying = !!useAtomValue(transportAtom);
@@ -27,8 +28,8 @@ function UpdateNotifier({ className }: { className?: string }) {
       )}
     >
       {isDirty && !isBusy
-        ? 'A new version is ready. Save or send your changes first.'
-        : 'A new version is ready.'}
+        ? 'There is a newer Shadowbox. Send your changes first, then update.'
+        : 'There is a newer Shadowbox. Updating reloads the page and keeps your work.'}
       <button
         type="button"
         className="btn btn-xs"
@@ -39,6 +40,15 @@ function UpdateNotifier({ className }: { className?: string }) {
         }}
       >
         Update
+      </button>
+      <button
+        type="button"
+        className="btn btn-ghost btn-xs btn-square"
+        aria-label="Close"
+        title="Close. The update is installed the next time you open Shadowbox."
+        onClick={() => setUpdateAvailable(false)}
+      >
+        <Icon name="close" className="size-4" />
       </button>
     </div>
   );

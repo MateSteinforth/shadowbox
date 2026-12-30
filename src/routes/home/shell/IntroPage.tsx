@@ -5,7 +5,7 @@ import { projectIdAtom } from '~/atoms/project';
 import { workspaceOpenAtom } from '~/atoms/workspace';
 import AnimatedLogo from '~/components/AnimatedLogo';
 import Icon, { IconName } from '~/components/Icon';
-import OfflineStatus from '~/components/OfflineStatus';
+import OfflineCard from '~/components/OfflineCard';
 import useDevice from '~/hooks/useDevice';
 import { PATHS } from '~/lib/paths';
 import DeviceCard from './DeviceCard';
@@ -47,16 +47,19 @@ function IntroPage() {
   const projectId = useAtomValue(projectIdAtom);
 
   return (
-    <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-5">
-      <header className="flex items-center gap-4 max-sm:justify-center">
-        <AnimatedLogo className="size-32 sm:size-40" />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Shadowbox</h1>
-          <p className="text-sm opacity-70">
-            Edit, play and export EP-133 projects in the browser, with or without the device.
-          </p>
-          <OfflineStatus />
+    <div className="mx-auto flex min-h-full max-w-6xl flex-col justify-center gap-4">
+      <header className="grid items-center gap-4 lg:grid-cols-2">
+        <div className="flex items-center gap-4">
+          <AnimatedLogo className="size-32" />
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Shadowbox</h1>
+            <p className="text-sm opacity-70">
+              Edit, play and export EP-133 projects in the browser. Works offline, with or without
+              the device.
+            </p>
+          </div>
         </div>
+        <OfflineCard />
       </header>
 
       <div className={clsx('grid gap-4', (device || isWorkspace) && 'lg:grid-cols-2')}>
@@ -71,12 +74,15 @@ function IntroPage() {
         </section>
       </div>
       {device && (
-        <section className="card border border-line bg-base-100 p-4">
-          <WorkspaceStart />
+        <section className="card border border-line bg-base-100 p-3 md:px-4">
+          <WorkspaceStart isWide={true} />
         </section>
       )}
 
-      <nav className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Features">
+      <nav
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:[@media(max-height:690px)]:hidden"
+        aria-label="Features"
+      >
         {FEATURES.map(({ path, icon, title, text }) => (
           <Link
             key={path}

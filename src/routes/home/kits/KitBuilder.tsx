@@ -172,7 +172,7 @@ function KitBuilder() {
         </>
       }
     >
-      <section className="card border border-line bg-base-100 p-3 md:p-4">
+      <section className="card border border-line bg-base-100 p-3">
         {pad ? (
           <KitPadEditor
             key={pad.id}
@@ -196,7 +196,7 @@ function KitBuilder() {
         )}
       </section>
 
-      <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3 md:p-4">
+      <section className="card flex flex-col gap-3 border border-line bg-base-100 p-3">
         <h2 className="font-semibold">Send to device</h2>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <input
