@@ -1,8 +1,10 @@
 import { useAtomValue } from 'jotai';
 import { useRef, useState } from 'preact/hooks';
+import { Link } from 'wouter-preact';
 import { storagePersistedAtom } from '~/atoms/appStatus';
 import { deviceBusyAtom, transportAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
+import useConnectHint from '~/hooks/useConnectHint';
 import useDevice from '~/hooks/useDevice';
 import useDeviceTask from '~/hooks/useDeviceTask';
 import useOpenFile from '~/hooks/useOpenFile';
@@ -10,6 +12,7 @@ import useWorkspace from '~/hooks/useWorkspace';
 import { SKU_EP133 } from '~/lib/constants';
 import { createPak } from '~/lib/editor/pak';
 import { formatBytes } from '~/lib/editor/samples';
+import { PATHS } from '~/lib/paths';
 import { showToast } from '~/lib/toast';
 import { saveFile } from '~/lib/utils';
 import { saveWorkspace } from '~/lib/workspace/save';
@@ -21,7 +24,8 @@ const PAK_VERSION = '2.5.1';
 
 function WorkspaceCard() {
   const { connectedDevice } = useDevice();
-  const { overview, hasContent, close } = useWorkspace();
+  const { overview, hasContent, isStarter, close } = useWorkspace();
+  const connectHint = useConnectHint();
   const projectId = Number(useAtomValue(projectIdAtom));
   const isBusy = !!useAtomValue(deviceBusyAtom);
   const isPlaying = !!useAtomValue(transportAtom);
@@ -73,47 +77,60 @@ function WorkspaceCard() {
     >
       <div className="flex items-center gap-3">
         <h2 className="font-semibold">Your workspace</h2>
-        <button
-          type="button"
-          className="btn btn-sm ml-auto"
-          disabled={isBusy || isPlaying}
-          onClick={close}
-        >
-          {connectedDevice ? 'Switch to the EP-133' : 'Close'}
-        </button>
+        {(connectedDevice || !isStarter) && (
+          <button
+            type="button"
+            className="btn btn-sm ml-auto"
+            disabled={isBusy || isPlaying}
+            onClick={close}
+          >
+            {connectedDevice ? 'Switch to the EP-133' : 'Close'}
+          </button>
+        )}
       </div>
-      <dl className="grid grid-cols-3 gap-3">
-        {stats.map(({ label, value }) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse">
-            <dt className="text-sm opacity-70">{label}</dt>
-            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {hasContent && (
+        <dl className="grid grid-cols-3 gap-3">
+          {stats.map(({ label, value }) => (
+            <div key={label} className="flex min-w-0 flex-col-reverse">
+              <dt className="text-sm opacity-70">{label}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <p className="text-sm opacity-70">
-        Changes are saved in this browser by themselves and never touch your EP-133.{' '}
-        {isPersisted
-          ? 'They stay until you clear the website data. Download a file now and then as a backup.'
-          : 'The browser can delete its data when space runs low, so download a file now and then.'}
+        {!hasContent
+          ? 'You can start right away, without a device. Drop your own sounds on the pads, chop a loop or open a backup file. Everything is saved in this browser.'
+          : isPersisted
+            ? 'Changes are saved in this browser by themselves and never touch your EP-133. They stay until you clear the website data. Download a file now and then as a backup.'
+            : 'Changes are saved in this browser by themselves and never touch your EP-133. The browser can delete its data when space runs low, so download a file now and then.'}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={!canSend || isBusy || isPlaying}
-          title={connectedDevice ? undefined : 'Connect an EP-133 to send your work to it'}
-          onClick={handleSend}
-        >
-          Send to EP-133
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm"
-          disabled={!hasContent || isBusy}
-          onClick={handleDownload}
-        >
-          Download .pak
-        </button>
+        {hasContent ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={!canSend || isBusy || isPlaying}
+              title={connectedDevice ? undefined : 'Connect an EP-133 to send your work to it'}
+              onClick={handleSend}
+            >
+              Send to EP-133
+            </button>
+            <button type="button" className="btn btn-sm" disabled={isBusy} onClick={handleDownload}>
+              Download .pak
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href={PATHS.PADS} className="btn btn-primary btn-sm">
+              Add sounds
+            </Link>
+            <Link href={PATHS.CHOP} className="btn btn-sm">
+              Chop a loop
+            </Link>
+          </>
+        )}
         <button
           type="button"
           className="btn btn-sm"
@@ -138,7 +155,12 @@ function WorkspaceCard() {
         />
       </div>
       {!connectedDevice && (
-        <p className="text-sm opacity-70">Connect an EP-133 to send your work to it.</p>
+        <p className="text-sm opacity-70">
+          {connectHint ??
+            (isStarter
+              ? 'Have an EP-133? Plug it in by USB and allow MIDI access when the browser asks.'
+              : 'Connect an EP-133 to send your work to it.')}
+        </p>
       )}
       {plan && (
         <SendWorkspaceDialog

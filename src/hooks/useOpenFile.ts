@@ -34,7 +34,7 @@ async function readBackupMeta(zip: JSZip) {
 }
 
 function useOpenFile() {
-  const { device } = useDevice();
+  const { device, connectedDevice } = useDevice();
   const workspace = useWorkspace();
   const leaveProject = useLeaveProject();
   const setProjectId = useSetAtom(projectIdAtom);
@@ -43,8 +43,10 @@ function useOpenFile() {
   const setBackupSku = useSetAtom(backupSkuAtom);
   const setBackupProjectIds = useSetAtom(backupProjectIdsAtom);
 
-  const viewBackup = (data: Uint8Array, zip: JSZip, sku: string | null) => {
-    if (device || workspace.isOpen) {
+  const viewBackup = async (data: Uint8Array, zip: JSZip, sku: string | null) => {
+    if (workspace.isStarter && !connectedDevice) {
+      await workspace.close();
+    } else if (device || workspace.isOpen) {
       throw new Error(
         'Backups of other devices can only be viewed. Close the workspace or disconnect the device first.',
       );
@@ -67,7 +69,7 @@ function useOpenFile() {
     });
     const sku = await readBackupMeta(zip);
     if (sku !== SKU_EP133) {
-      viewBackup(data, zip, sku);
+      await viewBackup(data, zip, sku);
       showToast(`Opened "${file.name}" to view and export`, 'info');
       return;
     }

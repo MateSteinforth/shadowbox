@@ -1,4 +1,4 @@
-import { workspaceOpenAtom } from '~/atoms/workspace';
+import { starterWorkspaceAtom, workspaceOpenAtom } from '~/atoms/workspace';
 import { createDatabase } from '~/lib/database';
 import { isSameArchive, loadEditorBase } from '~/lib/editor/doc';
 import { PakProject, PakSound } from '~/lib/editor/pak';
@@ -49,6 +49,19 @@ function writeSound(db: IDBObjectStore, { pcm, ...sound }: PakSound) {
   return db.put(stored, getSoundKey(sound.slot));
 }
 
+export async function ensureWorkspace() {
+  if (!(await getWorkspaceInfo())) {
+    await run('readwrite', (db) => db.put({ createdAt: Date.now() }, INFO_KEY));
+  }
+}
+
+function keepStarterWorkspace() {
+  if (store.get(starterWorkspaceAtom)) {
+    store.set(workspaceOpenAtom, true);
+    requestPersistence();
+  }
+}
+
 export async function createWorkspace(projects: PakProject[], sounds: PakSound[]) {
   await requestPersistence();
   await run<IDBValidKey>('readwrite', (db) => {
@@ -82,6 +95,7 @@ export async function writeWorkspaceProject(
   data: Uint8Array,
   expected: Uint8Array | null = null,
 ) {
+  keepStarterWorkspace();
   if (expected && !isSameArchive(expected, await readWorkspaceProject(projectId))) {
     throw new Error(
       'This project was changed in another tab. Your last change here was not saved. Reload the page to continue.',
@@ -157,6 +171,7 @@ export async function writeWorkspaceSounds(sounds: PakSound[]) {
   if (!first) {
     return;
   }
+  keepStarterWorkspace();
   await run<IDBValidKey>('readwrite', (db) => {
     for (const sound of others) {
       writeSound(db, sound);

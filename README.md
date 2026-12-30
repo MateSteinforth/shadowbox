@@ -34,7 +34,7 @@ Edit the projects on a connected EP-133, or work without the device in a workspa
   ![Mixer](./docs/images/mixer.png)
 
 - **Export:** see [below](#export)
-- **Workspace:** nine projects and their samples in the browser, without a device. Start empty, open a `.pak` file or copy everything from the EP-133, edit and preview, then send the projects you choose. The preview has no effects
+- **Workspace:** nine projects and their samples in the browser, without a device. It opens by itself when no EP-133 is connected, so you can start right away. Start empty, open a `.pak` file or copy everything from the EP-133, edit and preview, then send the projects you choose. The preview has no effects
 - **Backups:** the previous version is kept before changes are sent, which you can restore or download. Back up any single project, or save and restore the whole device, with samples, as a `.pak` file
 - **Guide:** button combos and system codes, with links to the official manual
 

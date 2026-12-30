@@ -17,6 +17,7 @@ import useKitStorage from '~/hooks/useKitStorage';
 import { usePageMeta } from '~/hooks/usePageMeta';
 import usePlaybackDetection from '~/hooks/usePlaybackDetection';
 import useProjectOnDevice from '~/hooks/useProjectOnDevice';
+import useStarterWorkspace from '~/hooks/useStarterWorkspace';
 import useWorkspaceSave from '~/hooks/useWorkspaceSave';
 import { PATHS } from '~/lib/paths';
 import ExportView from './Export/ExportView';
@@ -46,6 +47,7 @@ function Home() {
   }
   const [hasOpenedExport, setHasOpenedExport] = useState(isExport);
 
+  useStarterWorkspace();
   useEditorSession();
   useKitStorage();
   useDeviceCursor();

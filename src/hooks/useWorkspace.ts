@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { droppedBackupFileAtom, unzippedBackupAtom } from '~/atoms/droppedProjectFile';
 import {
   assignedSoundsAtom,
@@ -8,13 +8,13 @@ import {
   soundLibraryAtom,
 } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
-import { workspaceOpenAtom, workspaceVersionAtom } from '~/atoms/workspace';
+import { starterWorkspaceAtom, workspaceOpenAtom, workspaceVersionAtom } from '~/atoms/workspace';
 import { PakProject, PakSound } from '~/lib/editor/pak';
 import { requestPersistence } from '~/lib/persistence';
 import { store } from '~/lib/store';
 import { forgetBuffers } from '~/lib/workspace/player';
 import { saveWorkspace, WORKSPACE_KEY } from '~/lib/workspace/save';
-import { createWorkspace, loadWorkspaceOverview } from '~/lib/workspace/storage';
+import { createWorkspace, ensureWorkspace, loadWorkspaceOverview } from '~/lib/workspace/storage';
 import { SAMPLE_USAGE_KEY, SOUND_NODES_KEY } from './useSoundLibrary';
 
 export const REPLACE_WORKSPACE_MESSAGE =
@@ -22,6 +22,7 @@ export const REPLACE_WORKSPACE_MESSAGE =
 
 function useWorkspace() {
   const [isOpen, setIsOpen] = useAtom(workspaceOpenAtom);
+  const isStarter = useAtomValue(starterWorkspaceAtom);
   const queryClient = useQueryClient();
   const { data: overview, isLoading } = useQuery({
     queryKey: WORKSPACE_KEY,
@@ -56,6 +57,23 @@ function useWorkspace() {
     store.set(projectIdAtom, projectId);
   };
 
+  const openStarter = async (canOpen: () => boolean) => {
+    await ensureWorkspace();
+    const projects = (await loadWorkspaceOverview())?.projects ?? [];
+    const isAlreadyOpen = store.get(workspaceOpenAtom);
+    if (!isAlreadyOpen) {
+      if (!canOpen() || store.get(droppedBackupFileAtom)) {
+        return;
+      }
+      store.set(starterWorkspaceAtom, true);
+      reset();
+      await refresh();
+    }
+    if (!store.get(projectIdAtom)) {
+      store.set(projectIdAtom, String(projects[0]?.projectId ?? 1));
+    }
+  };
+
   const close = async () => {
     if (!(await saveWorkspace())) {
       return;
@@ -73,10 +91,12 @@ function useWorkspace() {
 
   return {
     isOpen,
+    isStarter,
     isLoading,
     overview: overview ?? null,
     hasContent,
     open,
+    openStarter,
     close,
     create,
     confirmReplace,

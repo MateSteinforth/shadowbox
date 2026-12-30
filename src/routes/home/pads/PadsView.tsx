@@ -316,7 +316,30 @@ function PadsView() {
                 </span>
               </output>
             ) : (
-              <p className="text-sm opacity-70">Nothing to trim.</p>
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <p className="text-sm opacity-70">
+                  This pad is empty.{canEdit && ' Drop an audio file on it, or choose one.'}
+                </p>
+                {canEdit && (
+                  <label className="btn btn-primary btn-sm">
+                    Add audio file
+                    <input
+                      type="file"
+                      accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"
+                      multiple
+                      className="hidden"
+                      data-testid="pad-files"
+                      onChange={(event) => {
+                        const files = [...(event.currentTarget.files ?? [])];
+                        event.currentTarget.value = '';
+                        if (files.length > 0) {
+                          padDrop.onDropFiles(selection.pads[0], files);
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
             )}
           </section>
 

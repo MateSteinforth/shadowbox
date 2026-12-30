@@ -1,10 +1,9 @@
 import clsx from 'clsx';
 import { useAtom, useAtomValue } from 'jotai';
-import { silentDeviceAtom } from '~/atoms/deviceFault';
 import { deviceBusyAtom } from '~/atoms/editor';
 import { projectIdAtom } from '~/atoms/project';
 import { APP_STATES, useAppState } from '~/hooks/useAppState';
-import useDevice from '~/hooks/useDevice';
+import useConnectHint from '~/hooks/useConnectHint';
 import useLeaveProject from '~/hooks/useLeaveProject';
 import useProjectsList from '~/hooks/useProjectsList';
 import WorkspaceStart from './WorkspaceStart';
@@ -12,11 +11,10 @@ import WorkspaceStart from './WorkspaceStart';
 function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
   const [projectId, setProjectId] = useAtom(projectIdAtom);
   const leaveProject = useLeaveProject();
-  const silentDevice = useAtomValue(silentDeviceAtom);
   const isBusy = !!useAtomValue(deviceBusyAtom);
   const appState = useAppState();
   const projects = useProjectsList();
-  const { error } = useDevice();
+  const connectHint = useConnectHint();
 
   if (appState.includes(APP_STATES.LOADING)) {
     return (
@@ -64,11 +62,8 @@ function ProjectPicker({ onChoose }: { onChoose?: () => void }) {
     <div className="flex flex-col items-center gap-3 text-center">
       <h2 className="text-lg font-semibold">Connect your EP-133</h2>
       <p className="text-balance">
-        {error
-          ? 'This browser cannot reach MIDI devices. Use Chrome or Edge on a computer or an Android phone, and allow MIDI access.'
-          : silentDevice
-            ? `${silentDevice} is plugged in but does not answer. Turn it off, unplug the USB cable, plug it in and turn it on again.`
-            : 'Plug it in with a USB data cable and allow MIDI access when the browser asks.'}
+        {connectHint ??
+          'Plug it in with a USB data cable and allow MIDI access when the browser asks.'}
       </p>
       <div className="divider my-0 w-full" />
       <WorkspaceStart />
