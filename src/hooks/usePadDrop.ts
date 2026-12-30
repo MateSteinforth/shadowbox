@@ -1,15 +1,6 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { padSelectionAtom, savingStatusAtom } from '~/atoms/editor';
-import {
-  createKitPad,
-  DEFAULT_FIRST_SLOT,
-  getKitPadSize,
-  isAudioFile,
-  KIT_SIZE,
-  KitPad,
-  MAX_STORAGE_BYTES,
-  planSlots,
-} from '~/lib/editor/kit';
+import { createKitPad, isAudioFile, KIT_SIZE, KitPad, planFreeSlots } from '~/lib/editor/kit';
 import { getSoundIdFromNode, loadSound } from '~/lib/editor/samples';
 import { TEFileNode } from '~/lib/midi/types';
 import { showToast } from '~/lib/toast';
@@ -61,14 +52,7 @@ function usePadDrop() {
     }
 
     const usedSizes = new Map(nodes.map((node) => [getSoundIdFromNode(node), node.fileSize]));
-    const getPlan = (firstSlot: number) =>
-      planSlots({ kit: samples, firstSlot, shouldSkipUsed: true, usedSizes });
-    const preferred = getPlan(DEFAULT_FIRST_SLOT);
-    const plan = preferred.isValid ? preferred : getPlan(1);
-    const size = samples.reduce((sum, sample) => sum + getKitPadSize(sample), 0);
-    if (!plan.isValid || usedBytes + size > MAX_STORAGE_BYTES) {
-      throw new Error('The device has no room for this. Delete some samples first.');
-    }
+    const plan = planFreeSlots(samples, usedSizes, usedBytes);
 
     setSelection({ group, pads: [pad] });
     const isSent = await send(samples, plan, { group, firstPad: pad });

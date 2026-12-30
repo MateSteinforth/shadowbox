@@ -6,6 +6,8 @@ export const PAD_RECORD_MIN_SIZE = 26;
 export const PLAY_MODES = ['oneshot', 'key', 'legato'] as const;
 export const STRETCH_MODES = ['off', 'bpm', 'bars', 'rev'] as const;
 
+const UNSET_TRIM = 0xffffff;
+
 export type PadSettings = {
   soundId: number;
   midiChannel: number;
@@ -41,11 +43,12 @@ function clamp(value: number, min: number, max: number) {
 
 export function decodePad(raw: Uint8Array): PadSettings {
   const view = getView(raw);
+  const trimStart = raw[4] | (raw[5] << 8) | (raw[6] << 16);
 
   return {
     soundId: view.getUint16(1, true),
     midiChannel: raw[3],
-    trimStart: raw[4] | (raw[5] << 8) | (raw[6] << 16),
+    trimStart: trimStart === UNSET_TRIM ? 0 : trimStart,
     trimLength: raw[8] | (raw[9] << 8) | (raw[10] << 16),
     bpm: view.getFloat32(12, true),
     volume: raw[16],
@@ -65,6 +68,7 @@ function writeU24(raw: Uint8Array, offset: number, value: number) {
   raw[offset] = safe & 0xff;
   raw[offset + 1] = (safe >> 8) & 0xff;
   raw[offset + 2] = safe >> 16;
+  raw[offset + 3] = 0;
 }
 
 export function patchPad(original: Uint8Array, change: Partial<PadSettings>) {

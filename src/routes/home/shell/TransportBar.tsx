@@ -11,6 +11,7 @@ import {
 import Icon from '~/components/Icon';
 import useDevice from '~/hooks/useDevice';
 import useEditor from '~/hooks/useEditor';
+import { holdDevice } from '~/lib/editor/deviceLock';
 import { clampBpm, getBpm, MIN_BPM, setBpm } from '~/lib/editor/projectSettings';
 import { createTransport, Transport, watchNotes } from '~/lib/midi/live';
 import { showToast } from '~/lib/toast';
@@ -36,6 +37,10 @@ function TransportBar() {
   const isPlaying = !!playingTransport;
   const sendStatus = useAtomValue(sendStatusAtom);
   const isSwitching = useAtomValue(switchingProjectAtom);
+  const [isStarting, setIsStarting] = useState(false);
+  const startCountRef = useRef(0);
+  const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const releaseRef = useRef<(() => void) | null>(null);
   const wasPlayingRef = useRef(false);
   const transportRef = useRef<Transport | null>(null);
   const tapsRef = useRef<number[]>([]);
@@ -43,10 +48,23 @@ function TransportBar() {
   const disabled = !device || isSaving || isExportBusy || !!sendStatus || isSwitching;
   const bpm = customBpm ?? projectBpm ?? DEFAULT_BPM;
 
+  const bpmRef = useRef(bpm);
+  bpmRef.current = bpm;
+
   const dispose = () => {
-    transportRef.current?.dispose();
+    startCountRef.current += 1;
+    const settleMs = transportRef.current?.dispose() ?? 0;
     transportRef.current = null;
     setPlayingTransport(null);
+    setIsStarting(false);
+    const release = releaseRef.current;
+    if (release && releaseTimerRef.current === null) {
+      releaseTimerRef.current = setTimeout(() => {
+        releaseTimerRef.current = null;
+        releaseRef.current = null;
+        release();
+      }, settleMs);
+    }
   };
 
   useEffect(
@@ -109,18 +127,38 @@ function TransportBar() {
   const changeBpmRef = useRef(changeBpm);
   changeBpmRef.current = changeBpm;
 
-  const start = () => {
-    transportRef.current ??= createTransport(bpm);
-    transportRef.current.start();
-    setPlayingTransport(transportRef.current);
+  const start = async () => {
+    startCountRef.current += 1;
+    const count = startCountRef.current;
+    if (releaseTimerRef.current !== null) {
+      clearTimeout(releaseTimerRef.current);
+      releaseTimerRef.current = null;
+    }
+    setIsStarting(true);
+    try {
+      if (!releaseRef.current) {
+        const release = await holdDevice();
+        if (count !== startCountRef.current) {
+          release();
+          return;
+        }
+        releaseRef.current = release;
+      }
+      transportRef.current = createTransport(bpmRef.current);
+      transportRef.current.start();
+      setPlayingTransport(transportRef.current);
+      setIsStarting(false);
+    } catch (error) {
+      setIsStarting(false);
+      showToast(error instanceof Error ? error.message : String(error), 'error');
+    }
   };
   const startRef = useRef(start);
   startRef.current = start;
 
   const toggle = () => {
-    if (isPlaying) {
-      transportRef.current?.stop();
-      setPlayingTransport(null);
+    if (isPlaying || isStarting) {
+      dispose();
       return;
     }
     start();
@@ -158,7 +196,11 @@ function TransportBar() {
         disabled={disabled}
         onClick={toggle}
       >
-        <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
+        {isStarting ? (
+          <span className="loading loading-spinner loading-xs" />
+        ) : (
+          <Icon name={isPlaying ? 'stop' : 'play'} className="size-4" />
+        )}
       </button>
       <TempoField
         value={bpm}

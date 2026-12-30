@@ -7,6 +7,7 @@ import ArrangeView from '../arrange/ArrangeView';
 import BackupsView from '../backups/BackupsView';
 import ExportView from '../Export/ExportView';
 import GuideView from '../guide/GuideView';
+import ChopView from '../kits/ChopView';
 import KitBuilder from '../kits/KitBuilder';
 import SamplesView from '../kits/SamplesView';
 import MixerView from '../mixer/MixerView';
@@ -70,6 +71,14 @@ export const VIEWS: AppView[] = [
         needsProject: false,
         isEditor: false,
         component: PlayView,
+      },
+      {
+        path: PATHS.CHOP,
+        label: 'Chop',
+        description: 'Cut one sample into parts and spread them over the pads.',
+        needsProject: false,
+        isEditor: false,
+        component: ChopView,
       },
       {
         path: PATHS.KITS,

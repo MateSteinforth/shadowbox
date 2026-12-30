@@ -24,6 +24,10 @@ export const FAQ = [
     answer: `<p>Yes. Open or drop a <code>.pak</code> backup file made with the official EP Sample Tool or with Shadowbox to view and export its projects. <code>.tar</code> project files need a connected device, because they do not contain the samples.</p>`,
   },
   {
+    question: `Why does a sample or change wait while the device is playing?`,
+    answer: `<p>The EP-133 can crash when playback stops while the app is reading or writing files. So the app does one at a time: loading samples, selecting groups on the device and sending changes wait until you press Stop. If you start playback on the device itself, stop it before you send changes.</p>`,
+  },
+  {
     question: `The device stopped answering or does not show up. What can I do?`,
     answer: `<p>Turn the EP-133 off, unplug the USB cable, plug it in and turn it on again. Then reload this page. Close other tabs and apps that talk to the device, such as the EP Sample Tool.</p><p>If a project looks wrong afterwards, restore it on the Backups page. The Device log under About shows what the app sent last.</p>`,
   },

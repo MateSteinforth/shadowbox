@@ -1,4 +1,5 @@
 import {
+  TE_MIDI_ID_0,
   TE_SYSEX_FILE,
   TE_SYSEX_FILE_DELETE,
   TE_SYSEX_FILE_GET,
@@ -9,6 +10,7 @@ import {
   TE_SYSEX_FILE_PUT,
   TE_SYSEX_GREET,
 } from './constants';
+import { binToString, unpackInPlace } from './utils';
 
 const MAX_BYTES = 96;
 
@@ -64,4 +66,13 @@ export function describeRequest(command: number, data: Uint8Array) {
     default:
       return { text: `file command ${data[0]}`, page: null };
   }
+}
+
+export function describeEvent(data: Uint8Array) {
+  if (data[1] !== TE_MIDI_ID_0 || data[8] !== TE_SYSEX_FILE) {
+    return toHex(data);
+  }
+  const text = binToString(unpackInPlace(data.slice(9, -1)));
+  const json = text.match(/\{.*\}/)?.[0];
+  return json ?? toHex(data);
 }

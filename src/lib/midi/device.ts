@@ -15,7 +15,7 @@ import {
   TE_SYSEX_FILE,
   TE_SYSEX_GREET,
 } from './constants';
-import { describeRequest, toHex } from './describe';
+import { describeEvent, describeRequest } from './describe';
 import {
   blockDevice,
   clearDeviceFault,
@@ -23,6 +23,7 @@ import {
   getDeviceFault,
   isDebugFrame,
 } from './fault';
+import { noteOwnRequest, noteUnclaimedAnswer } from './others';
 import { TEDevice, TEDeviceIdentification, TESysexMessage } from './types';
 import {
   binToString,
@@ -81,9 +82,15 @@ function logIncoming(data: Uint8Array) {
   }
   const response = parseTeenageSysex(data.slice());
   if (response?.type !== 'response') {
-    logDevice(`message from device: ${toHex(data)}`);
+    const text = describeEvent(data);
+    if (!text.includes('free_space')) {
+      logDevice(`message from device: ${text}`);
+    }
   } else if (!messageHandler.has(response.requestId)) {
-    logDevice(`late or unknown answer to #${response.requestId}, status ${response.hStatus}`);
+    const isOther = noteUnclaimedAnswer(response.requestId);
+    logDevice(
+      `${isOther ? 'answer to another app' : 'late answer'} #${response.requestId}, status ${response.hStatus}`,
+    );
   }
 }
 
@@ -243,6 +250,7 @@ function sendTESysEx(
 
   packToBuffer(data, message.subarray(9, 9 + packedLength));
 
+  noteOwnRequest(requestId);
   midiOutput.send(message);
 
   return requestId;

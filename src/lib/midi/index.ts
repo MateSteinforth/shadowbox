@@ -2,6 +2,8 @@ import { disconnectDevice, getDeviceInputPort, getDeviceOutputPort, tryInitDevic
 import { getFile, getFileNodeByPath, resetFileCache } from './fs';
 import { TEDevice } from './types';
 
+const BOOT_MS = 3_000;
+
 export async function initDevice({
   onDeviceFound,
   onDeviceLost,
@@ -12,6 +14,7 @@ export async function initDevice({
   onNoMidiAccess?: (error: Error) => void;
 }): Promise<void> {
   let midiAccess: MIDIAccess | null = null;
+  let connectTimer: ReturnType<typeof setTimeout> | undefined;
 
   try {
     midiAccess = await navigator.requestMIDIAccess({ sysex: true });
@@ -37,7 +40,8 @@ export async function initDevice({
     }
 
     if (event.port?.state === 'connected') {
-      setTimeout(() => tryInitDevice(midiAccess, onDeviceFound), 1000);
+      clearTimeout(connectTimer);
+      connectTimer = setTimeout(() => tryInitDevice(midiAccess, onDeviceFound), BOOT_MS);
     }
   };
 

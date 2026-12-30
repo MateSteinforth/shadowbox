@@ -12,6 +12,7 @@ import useEditor from '~/hooks/useEditor';
 import useProject from '~/hooks/useProject';
 import useProjectsList from '~/hooks/useProjectsList';
 import { discardChanges } from '~/lib/editor/send';
+import { forgetSoundMetadata } from '~/lib/midi/fs';
 import { PATHS } from '~/lib/paths';
 import SendButton from './SendButton';
 import TransportBar from './TransportBar';
@@ -105,6 +106,7 @@ function TopBar() {
         onClick={() => {
           if (confirmDiscard()) {
             discardChanges();
+            forgetSoundMetadata();
             refetch();
           }
         }}

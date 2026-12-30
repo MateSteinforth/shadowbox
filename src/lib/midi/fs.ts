@@ -21,7 +21,7 @@ import {
   parseSysExGetFileDataResponse,
   parseSysexGetFileInitResponse,
 } from './fsSysex';
-import { TEFile, TEFileNode } from './types';
+import { TEFile, TEFileNode, TESoundMetadata } from './types';
 import { crc32, sanitizeBrokenJson } from './utils';
 
 const MAX_RESPONSE_LENGTH = 4 * 1024 * 1024;
@@ -32,6 +32,7 @@ const PUT_FRAME_OVERHEAD = 18;
 const RELIST_MS = 60_000;
 
 let lastListedAt = Number.NEGATIVE_INFINITY;
+const soundMetadataCache = new Map<number, { fileSize: number; meta: TESoundMetadata }>();
 const fileNodesCache: Record<string, TEFileNode> = {};
 
 export async function getFile(
@@ -205,6 +206,20 @@ export async function getFileMetadata<T extends Record<string, any>>(
   return result;
 }
 
+export async function getSoundMetadata({ nodeId, fileSize }: TEFileNode) {
+  const cached = soundMetadataCache.get(nodeId);
+  if (cached?.fileSize === fileSize) {
+    return cached.meta;
+  }
+  const meta = await getFileMetadata<TESoundMetadata>(nodeId);
+  soundMetadataCache.set(nodeId, { fileSize, meta });
+  return meta;
+}
+
+export function forgetSoundMetadata() {
+  soundMetadataCache.clear();
+}
+
 export async function getFileNodeByPath(path: string) {
   if (fileNodesCache[path]) {
     return fileNodesCache[path];
@@ -231,6 +246,7 @@ export async function listSoundNodes() {
 }
 
 export function resetFileCache() {
+  forgetSoundMetadata();
   lastListedAt = Number.NEGATIVE_INFINITY;
   for (const key in fileNodesCache) {
     delete fileNodesCache[key];
@@ -341,6 +357,7 @@ export async function refreshSoundNodes() {
 }
 
 export async function setSoundMetadata(slot: number, metadata: Record<string, string | number>) {
+  soundMetadataCache.delete(slot);
   await sendSysexToDevice(TE_SYSEX_FILE, buildSysExFileSetMetadataRequest(slot, metadata));
 }
 
@@ -355,12 +372,14 @@ export async function putSound(
     throw new Error('The sample storage was not found on the device.');
   }
 
+  soundMetadataCache.delete(slot);
   const fileName = `${String(slot).padStart(3, '0')}.pcm`;
   await putFile(slot, folder.nodeId, TE_SYSEX_FILE_PUT_FLAGS_SOUND, fileName, data, onPage);
   await setSoundMetadata(slot, metadata);
 }
 
 export async function deleteSound(slot: number) {
+  soundMetadataCache.delete(slot);
   await initFileWriteSession();
   await sendSysexToDevice(TE_SYSEX_FILE, buildSysExDeleteFileRequest(slot), WRITE_TIMEOUT_MS);
   delete fileNodesCache[getSoundPath(slot)];

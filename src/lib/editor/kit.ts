@@ -5,7 +5,7 @@ export const KIT_SIZE = 12;
 export const KIT_SAMPLE_RATE = 46875;
 export const MAX_SLOT = 999;
 export const DEFAULT_FIRST_SLOT = 700;
-export const MAX_NAME_LENGTH = 20;
+export const MAX_NAME_LENGTH = 16;
 export const MAX_STORAGE_BYTES = 128_000_000;
 export const MAX_FRAMES = 0xffffff;
 export const MAX_TUNE = 12;
@@ -37,7 +37,8 @@ export function cleanName(name: string) {
     .normalize('NFKD')
     .replace(/[^\x20-\x7e]/g, '')
     .replace(/["\\]/g, '')
-    .slice(0, MAX_NAME_LENGTH);
+    .slice(0, MAX_NAME_LENGTH)
+    .trimEnd();
 }
 
 function getPeaks(channels: Float32Array[]) {
@@ -114,7 +115,11 @@ function getSpeed({ tune }: KitPad) {
   return 2 ** (tune / 12);
 }
 
-export function getKitPadMono({ waveform, start, end }: KitPad) {
+export function getKitPadMono({
+  waveform,
+  start,
+  end,
+}: Pick<KitPad, 'waveform' | 'start' | 'end'>) {
   return mixToMono(waveform.channels.map((channel) => channel.subarray(start, end)));
 }
 
@@ -204,4 +209,16 @@ export function planSlots({
     ),
     isValid: slots.every((slot) => slot === null || slot <= MAX_SLOT),
   };
+}
+
+export function planFreeSlots(kit: Kit, usedSizes: Map<number, number>, usedBytes: number) {
+  const getPlan = (firstSlot: number) =>
+    planSlots({ kit, firstSlot, shouldSkipUsed: true, usedSizes });
+  const preferred = getPlan(DEFAULT_FIRST_SLOT);
+  const plan = preferred.isValid ? preferred : getPlan(1);
+  const size = kit.reduce((sum, pad) => sum + (pad ? getKitPadSize(pad) : 0), 0);
+  if (!plan.isValid || usedBytes + size > MAX_STORAGE_BYTES) {
+    throw new Error('The device has no room for this. Delete some samples first.');
+  }
+  return plan;
 }

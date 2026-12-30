@@ -198,7 +198,11 @@ function validatePads(base: EditorBase, next: EditorBase) {
     if (isSame(raw, original)) {
       return [];
     }
-    if (raw[0] !== original[0] || raw[7] !== original[7] || raw[11] !== original[11]) {
+    const isTrimIntact = [7, 11].every(
+      (offset) =>
+        raw[offset] === original[offset] || (original[offset] === 255 && raw[offset] === 0),
+    );
+    if (raw[0] !== original[0] || !isTrimIntact) {
       return [`${name}: a protected value was changed.`];
     }
     return [];

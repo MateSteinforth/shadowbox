@@ -13,10 +13,12 @@ import {
 } from '../types/types';
 import { GROUPS, NOTE_NAMES, PADS } from './constants';
 import { parseWavMetadata } from './exporters/utils';
-import { getFileMetadata, getFileNodeByPath } from './midi/fs';
+import { getFileNodeByPath, getSoundMetadata } from './midi/fs';
 import { TESoundMetadata } from './midi/types';
 import { TarFile } from './untar';
 import { calculateSoundLength } from './utils';
+
+const UNSET_TRIM = 0xffffff;
 
 type SceneMeta = {
   a: number;
@@ -143,7 +145,7 @@ export async function collectSounds(files: TarFile[]) {
       continue;
     }
 
-    const meta = await getFileMetadata<TESoundMetadata>(fileNode.nodeId);
+    const meta = await getSoundMetadata(fileNode);
 
     selectedSounds.push({
       id: soundId,
@@ -167,8 +169,13 @@ export function collectPads(files: TarFile[], sounds: Sound[]) {
         const soundId = (file.data[2] << 8) + file.data[1];
         const sound = sounds.find((s) => s.id === soundId);
         const pan = (file.data[18] >= 240 ? -(256 - file.data[18]) : file.data[18]) / 16; // normalized pan
-        const trimLeft = (file.data[6] << 16) + (file.data[5] << 8) + file.data[4];
-        const trimRight = trimLeft + (file.data[10] << 16) + (file.data[9] << 8) + file.data[8];
+        const trimStart = (file.data[6] << 16) + (file.data[5] << 8) + file.data[4];
+        const trimLength = (file.data[10] << 16) + (file.data[9] << 8) + file.data[8];
+        const isUntrimmed = trimStart === UNSET_TRIM && trimLength === UNSET_TRIM;
+        const trimLeft = isUntrimmed ? 0 : trimStart;
+        const trimRight = isUntrimmed
+          ? Math.floor((sound?.fileNode.fileSize ?? 0) / 2 / (sound?.meta.channels || 1))
+          : trimLeft + trimLength;
 
         result[group.id].push({
           pad: i,

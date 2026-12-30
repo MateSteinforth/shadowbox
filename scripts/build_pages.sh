@@ -17,7 +17,7 @@ for page in faq pads song patterns mixer export backups guide about; do
   cp "$OUT/index.html" "$OUT/$page.html"
 done
 mkdir "$OUT/pads"
-for page in index play kits samples; do
+for page in index play chop kits samples; do
   cp "$OUT/index.html" "$OUT/pads/$page.html"
 done
 cp "$OUT/index.html" "$OUT/404.html"

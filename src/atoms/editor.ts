@@ -1,5 +1,6 @@
 import { atom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
+import { Chop } from '~/lib/editor/chop';
 import { EditorBase, EditorDoc } from '~/lib/editor/doc';
 import { EMPTY_KIT, Kit } from '~/lib/editor/kit';
 import { PlaybackSource } from '~/lib/editor/playback';
@@ -55,6 +56,7 @@ export const playbackSourceAtom = atom<PlaybackSource | null>(null);
 export const cancelSavingAtom = atom<{ cancel: () => void } | null>(null);
 export const assignedSoundsAtom = atom<Record<number, Sound>>({});
 export const soundLibraryAtom = atom<Record<number, Sound>>({});
+export const chopAtom = atom<Chop | null>(null);
 export const exportBusyAtom = atom(false);
 export const patternSelectionAtom = atom<PatternSelection>({ group: 'a', index: 1, scene: 1 });
 export const padSelectionAtom = atom<PadSelection>({ group: 'a', pads: [0] });

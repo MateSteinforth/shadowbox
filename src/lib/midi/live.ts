@@ -20,6 +20,7 @@ const PADS_PER_GROUP = 12;
 const NOTE_OFFSETS = [9, 10, 11, 6, 7, 8, 3, 4, 5, 0, 1, 2];
 
 const OWN_NOTE_MS = 300;
+const AFTER_STOP_MS = 1_500;
 
 let lastNoteSentAt = Number.NEGATIVE_INFINITY;
 
@@ -105,7 +106,9 @@ export function createTransport(initialBpm: number) {
     logDevice('stop');
     clocksUntilStart = null;
     clocksPlayed = null;
-    getDeviceOutputPort()?.send([STOP], Math.max(performance.now(), nextClockAt));
+    const stopAt = Math.max(performance.now(), nextClockAt);
+    getDeviceOutputPort()?.send([STOP], stopAt);
+    return stopAt - performance.now() + AFTER_STOP_MS;
   };
 
   return {
@@ -124,7 +127,6 @@ export function createTransport(initialBpm: number) {
       }
       tick();
     },
-    stop,
     getTicks: () => {
       if (clocksPlayed === null) {
         return null;
@@ -135,12 +137,13 @@ export function createTransport(initialBpm: number) {
     },
     dispose: () => {
       if (timer === null) {
-        return;
+        return 0;
       }
-      stop();
+      const settleMs = stop();
       clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
       timer = null;
+      return settleMs;
     },
   };
 }

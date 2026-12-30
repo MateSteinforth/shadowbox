@@ -22,6 +22,12 @@ export const APP_SECTIONS: AppSection[] = [
     text: 'Play the connected device from the screen or your keyboard, with chords and the live effect. Start, stop and tempo are in the bar at the top of every page.',
   },
   {
+    path: PATHS.CHOP,
+    icon: 'pads',
+    title: 'Pads: Chop',
+    text: 'Cut a loop from the device or your computer at its hits or into equal parts, move the cuts, and put the parts on up to 12 pads that cut each other off.',
+  },
+  {
     path: PATHS.KITS,
     icon: 'pads',
     title: 'Pads: Kits',

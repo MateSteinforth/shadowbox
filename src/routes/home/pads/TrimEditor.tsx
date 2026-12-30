@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import Icon from '~/components/Icon';
 import usePlayhead, { PlayheadRequest } from '~/hooks/usePlayhead';
 import useSamplePlayer from '~/hooks/useSamplePlayer';
+import { MIN_CHOP_FRAMES } from '~/lib/editor/chop';
 import { Waveform } from '~/lib/editor/samples';
 
 const ZOOM_LEVELS = [1, 2, 4, 8, 16, 32, 64];
@@ -30,8 +31,11 @@ function TrimEditor({
   playhead = null,
   gain = 1,
   markers = [],
+  playRange = null,
   render,
   onChange,
+  onMarkersChange,
+  onPlayed,
 }: {
   waveform: Waveform;
   sampleRate: number;
@@ -42,9 +46,13 @@ function TrimEditor({
   playhead?: PlayheadRequest | null;
   gain?: number;
   markers?: number[];
+  playRange?: (Range & { count: number }) | null;
   render?: (range: Range) => Float32Array<ArrayBuffer>[];
   onChange: (range: Range) => void;
+  onMarkersChange?: (markers: number[]) => void;
+  onPlayed?: (range: Range) => void;
 }) {
+  const [markerDraft, setMarkerDraft] = useState<number[] | null>(null);
   const [zoom, setZoom] = useState(0);
   const [draft, setDraft] = useState<Range | null>(null);
   const [activeHandle, setActiveHandle] = useState<Handle>('start');
@@ -58,6 +66,7 @@ function TrimEditor({
   const devicePosition = usePlayhead(playhead, sampleRate);
   const playedRef = useRef({ start: 0, speed: 1 });
   const range = draft ?? { start, end };
+  const shownMarkers = markerDraft ?? markers;
   const frames = samples.length;
   const minFrames = Math.min(MIN_FRAMES, frames);
   const contentWidth = Math.max(1, width * ZOOM_LEVELS[zoom]);
@@ -80,6 +89,12 @@ function TrimEditor({
       listen({ start, end });
     }
   }, [playRequest]);
+
+  useEffect(() => {
+    if (playRange) {
+      listen(playRange);
+    }
+  }, [playRange]);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -138,7 +153,7 @@ function TrimEditor({
       ? { start: Math.round(clamp(frame, 0, range.end - minFrames)), end: range.end }
       : { start: range.start, end: Math.round(clamp(frame, range.start + minFrames, frames)) };
 
-  const getFrame = (event: PointerEvent) => {
+  const getFrame = (event: MouseEvent) => {
     const element = scrollRef.current;
     const left = element?.getBoundingClientRect().left ?? 0;
     return (event.clientX - left + (element?.scrollLeft ?? 0)) * framesPerPixel;
@@ -231,6 +246,98 @@ function TrimEditor({
     </div>
   );
 
+  const getMarkerLimits = (index: number) => ({
+    min: (markers[index - 1] ?? range.start) + (index > 0 ? MIN_CHOP_FRAMES : 0),
+    max: (markers[index + 1] ?? range.end) - MIN_CHOP_FRAMES,
+  });
+
+  const moveMarker = (index: number, frame: number) => {
+    const { min, max } = getMarkerLimits(index);
+    return markers.with(index, Math.round(clamp(frame, min, Math.max(min, max))));
+  };
+
+  const finishMarkers = () => {
+    if (markerDraft) {
+      onMarkersChange?.(markerDraft);
+    }
+    setMarkerDraft(null);
+  };
+
+  const removeMarker = (index: number) => {
+    if (index > 0) {
+      setMarkerDraft(null);
+      onMarkersChange?.(markers.filter((_, other) => other !== index));
+    }
+  };
+
+  const renderMarker = (marker: number, index: number) => (
+    <div
+      key={index}
+      role="slider"
+      tabIndex={disabled || index === 0 ? -1 : 0}
+      aria-label={`Cut ${index + 1}`}
+      aria-valuemin={0}
+      aria-valuemax={frames}
+      aria-valuenow={marker}
+      aria-disabled={disabled || index === 0}
+      className={clsx(
+        'absolute top-0 z-1 flex h-full w-6 touch-none flex-col items-start',
+        index === 0 || disabled ? 'pointer-events-none' : 'cursor-ew-resize',
+      )}
+      style={{ left: marker / framesPerPixel }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.focus();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setMarkerDraft(markers);
+      }}
+      onPointerMove={(event) => {
+        if (markerDraft && event.buttons !== 0) {
+          setMarkerDraft(moveMarker(index, getFrame(event)));
+        }
+      }}
+      onPointerUp={finishMarkers}
+      onLostPointerCapture={finishMarkers}
+      onPointerCancel={() => setMarkerDraft(null)}
+      onDblClick={(event) => {
+        event.stopPropagation();
+        removeMarker(index);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+          event.preventDefault();
+          removeMarker(index);
+          return;
+        }
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+          return;
+        }
+        event.preventDefault();
+        const step = Math.max(1, Math.round(framesPerPixel)) * (event.shiftKey ? 10 : 1);
+        onMarkersChange?.(moveMarker(index, marker + (event.key === 'ArrowLeft' ? -step : step)));
+      }}
+    >
+      <span className="absolute inset-y-0 left-0 w-0.5 bg-secondary" />
+      <span className="z-1 min-w-5 bg-secondary px-1 text-center text-xs text-secondary-content">
+        {index + 1}
+      </span>
+    </div>
+  );
+
+  const playAt = (frame: number) => {
+    const index = markers.findLastIndex((marker) => marker <= frame);
+    if (index < 0 || frame > range.end) {
+      return;
+    }
+    const played = { start: markers[index], end: markers[index + 1] ?? range.end };
+    listen(played);
+    onPlayed?.(played);
+  };
+
   const renderTime = (handle: Handle, label: string) => (
     <label className="flex items-center gap-2">
       {label}
@@ -261,7 +368,21 @@ function TrimEditor({
         className="overflow-x-auto overflow-y-hidden rounded-field border border-base-300 bg-base-200"
         onScroll={(event) => setScrollLeft(event.currentTarget.scrollLeft)}
       >
-        <div className="relative" style={{ width: contentWidth, height: HEIGHT }}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: the cuts inside have their own keyboard controls */}
+        <div
+          className="relative"
+          style={{ width: contentWidth, height: HEIGHT }}
+          onClick={(event) => {
+            if (onMarkersChange && !(event.target as Element).closest('[role=slider]')) {
+              playAt(getFrame(event));
+            }
+          }}
+          onDblClick={(event) => {
+            if (onMarkersChange && !disabled) {
+              onMarkersChange([...markers, Math.round(getFrame(event))]);
+            }
+          }}
+        >
           <canvas
             ref={canvasRef}
             className="sticky left-0 block text-base-content"
@@ -275,7 +396,8 @@ function TrimEditor({
             className="pointer-events-none absolute inset-y-0 right-0 bg-base-200/75"
             style={{ width: Math.max(0, frames - range.end) / framesPerPixel }}
           />
-          {markers.map((marker, index) => (
+          {onMarkersChange && shownMarkers.map(renderMarker)}
+          {(onMarkersChange ? [] : markers).map((marker, index) => (
             <div
               key={marker}
               className="pointer-events-none absolute inset-y-0 border-l border-dashed border-secondary"

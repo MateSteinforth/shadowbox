@@ -1,7 +1,8 @@
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
-import { padSelectionAtom } from '~/atoms/editor';
+import { useLocation } from 'wouter-preact';
+import { chopAtom, padSelectionAtom, transportAtom } from '~/atoms/editor';
 import useActiveProject from '~/hooks/useActiveProject';
 import useEditor from '~/hooks/useEditor';
 import useFollowDevice from '~/hooks/useFollowDevice';
@@ -11,6 +12,7 @@ import usePadTiles from '~/hooks/usePadTiles';
 import { PlayheadRequest } from '~/hooks/usePlayhead';
 import useWaveform from '~/hooks/useWaveform';
 import { GROUPS, PAD_DISPLAY_FROM_INDEX } from '~/lib/constants';
+import { createChop } from '~/lib/editor/chop';
 import { getPad } from '~/lib/editor/doc';
 import {
   decodePad,
@@ -21,6 +23,7 @@ import {
 } from '~/lib/editor/pads';
 import { getFrameCount } from '~/lib/editor/samples';
 import { noteNumberToName } from '~/lib/parsers';
+import { PATHS } from '~/lib/paths';
 import { getPadDisplayName } from '~/lib/utils';
 import { Group } from '~/types/types';
 import DeviceProjectNotice from './DeviceProjectNotice';
@@ -64,6 +67,9 @@ function PadsView() {
   const getTiles = usePadTiles();
   const padDrop = usePadDrop();
   const { hasChanges, playOnDevice, canPlayOnDevice } = usePadAudition();
+  const isPlaying = !!useAtomValue(transportAtom);
+  const setChop = useSetAtom(chopAtom);
+  const [, navigate] = useLocation();
   const [playRequest, setPlayRequest] = useState({ key: '', count: 0 });
   const [playhead, setPlayhead] = useState<PlayheadRequest | null>(null);
 
@@ -257,6 +263,18 @@ function PadsView() {
               {records.length === 1 && settings.soundId > 0 && (
                 <span className="text-sm opacity-70">{soundSource}</span>
               )}
+              {sound && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setChop(createChop({ type: 'device', sound }, trimStart, trimEnd));
+                    navigate(PATHS.CHOP);
+                  }}
+                >
+                  Chop
+                </button>
+              )}
               {canEdit && (
                 <button type="button" className="btn btn-sm" onClick={() => setIsPickerOpen(true)}>
                   {settings.soundId ? 'Change sample' : 'Choose sample'}
@@ -287,7 +305,11 @@ function PadsView() {
             ) : sound ? (
               <output className="flex h-40 flex-col items-center justify-center gap-2">
                 <progress className="progress progress-primary w-48" value={progress} max={1} />
-                <span className="text-sm opacity-70">Loading sample from the device...</span>
+                <span className="text-sm opacity-70">
+                  {isPlaying
+                    ? 'The sample loads when you press Stop.'
+                    : 'Loading sample from the device...'}
+                </span>
               </output>
             ) : (
               <p className="text-sm opacity-70">Nothing to trim.</p>

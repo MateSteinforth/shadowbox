@@ -1,6 +1,7 @@
-import { useSetAtom } from 'jotai';
-import { assignedSoundsAtom, savingStatusAtom } from '~/atoms/editor';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { assignedSoundsAtom, autoSendAtom, savingStatusAtom } from '~/atoms/editor';
 import {
+  cleanName,
   encodePcm,
   getKitPadChannelCount,
   KIT_SAMPLE_RATE,
@@ -8,7 +9,13 @@ import {
   planSlots,
   renderKitPad,
 } from '~/lib/editor/kit';
-import { decodePad, getAssignmentChange, getPadFileName, patchPad } from '~/lib/editor/pads';
+import {
+  decodePad,
+  getAssignmentChange,
+  getPadFileName,
+  PadSettings,
+  patchPad,
+} from '~/lib/editor/pads';
 import { getFrameCount } from '~/lib/editor/samples';
 import { SampleUpload, uploadSamples } from '~/lib/editor/soundWriter';
 import { DeviceFaultError } from '~/lib/stems/deviceMonitor';
@@ -25,10 +32,16 @@ type PadTarget = {
 function useSendSamples() {
   const { canEdit, apply } = useEditor();
   const { applyChanges } = useSoundLibrary({ shouldLoadNames: false });
+  const isAutomatic = useAtomValue(autoSendAtom);
   const setSavingStatus = useSetAtom(savingStatusAtom);
   const setAssignedSounds = useSetAtom(assignedSoundsAtom);
 
-  const assign = (group: Group, soundsByPad: Map<number, Sound>) => {
+  const assign = (
+    group: Group,
+    soundsByPad: Map<number, Sound>,
+    getChange = (sound: Sound, _pad: number): Partial<PadSettings> =>
+      getAssignmentChange(sound.id, sound.meta, getFrameCount(sound)),
+  ) => {
     const sounds = [...soundsByPad.values()];
     setAssignedSounds((current) => ({
       ...current,
@@ -39,10 +52,7 @@ function useSendSamples() {
       for (const [index, sound] of soundsByPad) {
         const name = getPadFileName(group, index);
         if (pads[name]) {
-          pads[name] = patchPad(
-            pads[name],
-            getAssignmentChange(sound.id, sound.meta, getFrameCount(sound)),
-          );
+          pads[name] = patchPad(pads[name], getChange(sound, index));
         }
       }
       return { ...current, pads };
@@ -82,7 +92,7 @@ function useSendSamples() {
       indexes.push(index);
       uploads.push({
         slot,
-        name: item.name.trim() || 'sample',
+        name: cleanName(item.name.trim()) || 'sample',
         pcm: encodePcm(renderKitPad(item)),
         channels: getKitPadChannelCount(item),
         sampleRate: KIT_SAMPLE_RATE,
@@ -126,7 +136,7 @@ function useSendSamples() {
       const subject = uploads.length === 1 ? 'The sample is' : 'The samples are';
       showToast(
         target
-          ? `${subject} on the device. The pads follow in a moment.`
+          ? `${subject} on the device. ${isAutomatic ? 'The pads follow in a moment.' : 'Press Send now to update the pads, too.'}`
           : `${subject} on the device.`,
         'info',
       );

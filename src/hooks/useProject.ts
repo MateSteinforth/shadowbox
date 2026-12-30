@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import JSZip from 'jszip';
 import { deviceSkuAtom } from '~/atoms/deviceSku';
@@ -10,6 +10,7 @@ import {
 } from '~/atoms/droppedProjectFile';
 import { DROPPED_FILE_ID } from '~/lib/constants';
 import { withDevice } from '../lib/editor/deviceLock';
+import { activateProject } from '../lib/editor/save';
 import { takeSentArchive } from '../lib/editor/send';
 import { getProjectFile } from '../lib/midi';
 import {
@@ -33,6 +34,8 @@ function useProject(id?: number | string) {
   const droppedProjectFile = useAtomValue(droppedProjectFileAtom);
   const droppedBackupFile = useAtomValue(droppedBackupFileAtom);
   const backupSku = useAtomValue(backupSkuAtom);
+
+  const queryClient = useQueryClient();
 
   const result = useQuery<ProjectRawData | null>({
     queryKey: ['project', id],
@@ -68,6 +71,9 @@ function useProject(id?: number | string) {
           } else {
             archiveData = takeSentArchive(String(id));
             if (!archiveData) {
+              if (!queryClient.getQueryData(['project', id])) {
+                await activateProject(Number(id));
+              }
               const archive = await getProjectFile(Number(id));
               archiveData = archive.data.slice(0, archive.size);
             }
@@ -110,6 +116,7 @@ function useProject(id?: number | string) {
         }
       }),
     retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
     enabled: !!id && (!!device || !!droppedBackupFile),
   });
 

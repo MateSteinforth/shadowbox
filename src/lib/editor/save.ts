@@ -109,6 +109,7 @@ async function runWrite({
 
   try {
     onProgress('Checking device...');
+    output.send([MIDI_STOP]);
     await wait(PREFLIGHT_MS);
     monitor.assertHealthy();
 
@@ -134,7 +135,6 @@ async function runWrite({
     });
 
     onProgress('Writing project...');
-    output.send([MIDI_STOP]);
     await setActiveNode(rootId, await findParkingNode(rootId, projectId));
     await wait(SWITCH_MS);
     monitor.assertHealthy();
@@ -179,7 +179,7 @@ export function writeProject(options: WriteOptions) {
   return withDevice(() => runWrite(options));
 }
 
-async function runLoad(projectId: number) {
+export async function activateProject(projectId: number) {
   const monitor = createDeviceMonitor();
   try {
     const node = getProjectNode(projectId);
@@ -195,7 +195,7 @@ async function runLoad(projectId: number) {
 }
 
 export function loadProjectOnDevice(projectId: number) {
-  return withDevice(() => runLoad(projectId));
+  return withDevice(() => activateProject(projectId));
 }
 
 export function getActiveProject() {

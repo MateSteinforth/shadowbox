@@ -26,6 +26,7 @@ import { getClockIntervalMs, MIDI_STOP, playAndCapture } from './transport';
 
 const SETTLE_MS = 6_000;
 const SWITCH_MS = 300;
+const AFTER_STOP_MS = 1_700;
 const LATENCY_MARGIN_MS = 250;
 const MAX_LATENCY_MS = 150;
 const SILENCE_PEAK = 0.0005;
@@ -249,6 +250,7 @@ export async function recordStems(options: StemsOptions): Promise<StemsOutcome> 
     };
     options.onBackup(backup);
     output.send([MIDI_STOP]);
+    await recorder.wait(AFTER_STOP_MS);
 
     for (const [index, pass] of passes.entries()) {
       const label = `scene ${pass.scene}, group ${pass.group.toUpperCase()} (${index + 1}/${passes.length})`;
@@ -286,7 +288,7 @@ export async function recordStems(options: StemsOptions): Promise<StemsOutcome> 
         assertPlaybackStarted(capture, monitor);
       }
       stems.push({ pass, capture });
-      await recorder.wait(SWITCH_MS);
+      await recorder.wait(AFTER_STOP_MS);
     }
   } catch (err) {
     error =
@@ -302,7 +304,7 @@ export async function recordStems(options: StemsOptions): Promise<StemsOutcome> 
   if (scratchDirty && backup && !monitor?.hasFault() && !getDeviceFault()) {
     try {
       onProgress(92, `Restoring project ${backup.projectId}...`);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, AFTER_STOP_MS));
       await restoreScratchProject(backup);
       scratchRestored = true;
     } catch (err) {
