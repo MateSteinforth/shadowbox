@@ -25,7 +25,7 @@ const PAK_VERSION = '2.5.1';
 
 function WorkspaceCard() {
   const { connectedDevice } = useDevice();
-  const { overview, hasContent, isStarter, close, startEmpty } = useWorkspace();
+  const { overview, hasContent, isStarter, close, startEmpty, startWithBeat } = useWorkspace();
   const requestPlay = useSetAtom(playRequestAtom);
   const starter = overview?.starter ?? 'none';
   const isNew = starter === 'untouched';
@@ -148,6 +148,9 @@ function WorkspaceCard() {
             <Link href={PATHS.PADS} className="btn btn-primary btn-sm">
               Add sounds
             </Link>
+            <button type="button" className="btn btn-sm" disabled={isBusy} onClick={startWithBeat}>
+              Load starter beat
+            </button>
             <Link href={PATHS.CHOP} className="btn btn-sm">
               Chop a loop
             </Link>
@@ -161,6 +164,17 @@ function WorkspaceCard() {
         >
           Open file
         </button>
+        {starter === 'none' && hasContent && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={isBusy || isPlaying}
+            title="Replace everything in this workspace with the starter kit and beat"
+            onClick={startWithBeat}
+          >
+            New workspace
+          </button>
+        )}
         {starter !== 'none' && hasContent && (
           <button
             type="button"

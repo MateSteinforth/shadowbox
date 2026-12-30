@@ -13,7 +13,7 @@ import { showToast } from '~/lib/toast';
 
 function WorkspaceStart({ isWide = false }: { isWide?: boolean }) {
   const { device } = useDevice();
-  const { overview, open, create, confirmReplace } = useWorkspace();
+  const { overview, open, create, createNew, confirmReplace } = useWorkspace();
   const deviceBusy = useAtomValue(deviceBusyAtom);
   const transport = useAtomValue(transportAtom);
   const isBusy = !!deviceBusy || !!transport;
@@ -24,7 +24,7 @@ function WorkspaceStart({ isWide = false }: { isWide?: boolean }) {
 
   const handleNew = async () => {
     if ((await leaveProject()) && confirmReplace()) {
-      await create([], []);
+      await createNew();
     }
   };
 

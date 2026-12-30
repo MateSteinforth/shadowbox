@@ -85,7 +85,16 @@ async function keepStarterWorkspace() {
   }
 }
 
-export async function createWorkspace(projects: PakProject[], sounds: PakSound[]) {
+export async function createStarterWorkspace() {
+  const { project, sounds } = createStarterContent();
+  await createWorkspace([project], sounds, 'untouched');
+}
+
+export async function createWorkspace(
+  projects: PakProject[],
+  sounds: PakSound[],
+  starter: StarterState = 'none',
+) {
   await requestPersistence();
   await run<IDBValidKey>('readwrite', (db) => {
     db.clear();
@@ -97,7 +106,7 @@ export async function createWorkspace(projects: PakProject[], sounds: PakSound[]
     for (const sound of sounds) {
       writeSound(db, sound);
     }
-    return db.put({ createdAt: Date.now(), starter: 'none' }, INFO_KEY);
+    return db.put({ createdAt: Date.now(), starter }, INFO_KEY);
   });
 }
 

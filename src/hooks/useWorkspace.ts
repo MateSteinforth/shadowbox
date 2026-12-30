@@ -14,7 +14,12 @@ import { requestPersistence } from '~/lib/persistence';
 import { store } from '~/lib/store';
 import { forgetBuffers } from '~/lib/workspace/player';
 import { saveWorkspace, WORKSPACE_KEY } from '~/lib/workspace/save';
-import { createWorkspace, ensureWorkspace, loadWorkspaceOverview } from '~/lib/workspace/storage';
+import {
+  createStarterWorkspace,
+  createWorkspace,
+  ensureWorkspace,
+  loadWorkspaceOverview,
+} from '~/lib/workspace/storage';
 import { SAMPLE_USAGE_KEY, SOUND_NODES_KEY } from './useSoundLibrary';
 
 export const REPLACE_WORKSPACE_MESSAGE =
@@ -90,15 +95,23 @@ function useWorkspace() {
   const confirmReplace = () =>
     !hasContent || overview.starter === 'untouched' || window.confirm(REPLACE_WORKSPACE_MESSAGE);
 
-  const startEmpty = async () => {
+  const createNew = async () => {
+    await createStarterWorkspace();
+    await open('1');
+  };
+
+  const startOver = async (createContent: () => Promise<void>) => {
     if (!(await saveWorkspace()) || !confirmReplace()) {
       return;
     }
-    await createWorkspace([], []);
+    await createContent();
     reset();
     await refresh();
     store.set(projectIdAtom, '1');
   };
+
+  const startEmpty = () => startOver(() => createWorkspace([], []));
+  const startWithBeat = () => startOver(createStarterWorkspace);
 
   return {
     isOpen,
@@ -111,7 +124,9 @@ function useWorkspace() {
     close,
     create,
     confirmReplace,
+    createNew,
     startEmpty,
+    startWithBeat,
     refresh,
   };
 }
